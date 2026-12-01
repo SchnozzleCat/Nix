@@ -81,6 +81,12 @@
       flake = false;
     };
 
+    # Inkitty, an Avalonia IDE for ink (https://github.com/SchnozzleCat/inkitty)
+    inkitty = {
+      url = "github:SchnozzleCat/inkitty";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     noctalia = {
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";

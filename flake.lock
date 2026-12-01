@@ -341,6 +341,44 @@
         "type": "github"
       }
     },
+    "ink": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1777979969,
+        "narHash": "sha256-IEYn7GHUTLABGVZH2AYUpbGeuZvUPbwHz5GcuMrRem8=",
+        "owner": "inkle",
+        "repo": "ink",
+        "rev": "35c63e52f1d36060930dc7ed3cfba38ea224b528",
+        "type": "github"
+      },
+      "original": {
+        "owner": "inkle",
+        "repo": "ink",
+        "rev": "35c63e52f1d36060930dc7ed3cfba38ea224b528",
+        "type": "github"
+      }
+    },
+    "inkitty": {
+      "inputs": {
+        "ink": "ink",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796053762,
+        "narHash": "sha256-sl8SlAjCTSb1yopJaOtk4UnTEWKz+fL+HL2hhC/x/p4=",
+        "owner": "SchnozzleCat",
+        "repo": "inkitty",
+        "rev": "3c63f7dce2208f8e7c6112fc38c7786a68677fbe",
+        "type": "github"
+      },
+      "original": {
+        "owner": "SchnozzleCat",
+        "repo": "inkitty",
+        "type": "github"
+      }
+    },
     "jail-nix": {
       "locked": {
         "lastModified": 1788928033,
@@ -628,6 +666,7 @@
         "googleworkspace-cli": "googleworkspace-cli",
         "home-manager": "home-manager",
         "hyprland-qtutils": "hyprland-qtutils",
+        "inkitty": "inkitty",
         "jail-nix": "jail-nix",
         "mesa-git-nix": "mesa-git-nix",
         "neovim-nightly-overlay": "neovim-nightly-overlay",

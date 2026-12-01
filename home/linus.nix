@@ -276,6 +276,7 @@ in {
       inputs.hyprland-qtutils.packages."${pkgs.stdenv.hostPlatform.system}".default
 
       inputs.zen-browser.packages."${pkgs.stdenv.hostPlatform.system}".default
+      inputs.inkitty.packages."${pkgs.stdenv.hostPlatform.system}".default
 
       # Utilities
       libnotify
