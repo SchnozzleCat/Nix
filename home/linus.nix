@@ -180,6 +180,13 @@ in {
       # state persists via the ~/.claude rw-bind in lib/jailed-pi.nix).
       (pkgs.makeJailedPi {
         agentSkills = agent-skills;
+        # Same identity as programs.git below; signing goes through a
+        # sign-only gpg-agent proxy (see gitJailOptions in lib/jailed-pi.nix).
+        gitIdentity = {
+          inherit (config.programs.git.settings.user) name email;
+          signingKey = config.programs.git.signing.key;
+          signByDefault = config.programs.git.signing.signByDefault;
+        };
         extensionPackages = map (
           p:
             if p ? pkg

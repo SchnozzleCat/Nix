@@ -363,6 +363,13 @@ in
     # jail are host-managed; mutable ad-hoc skills still work via the
     # read-write ~/.pi bind (~/.pi/agent/skills).
     agentSkills ? null,
+    # Git identity for commits made inside the jail:
+    #   { name, email, signingKey ? null, signByDefault ? signingKey != null }
+    # Written to the jail's ~/.config/git/config (the jail $HOME is an
+    # ephemeral tmpfs, so the host's git config is never visible). With a
+    # signingKey, the jail gets a SIGN-ONLY view of the host gpg-agent; see
+    # gitJailOptions below.
+    gitIdentity ? null,
   }: let
     extArgs =
       pkgs.lib.concatMapStringsSep " "
@@ -514,9 +521,101 @@ in
         '')
         (add-pkg-deps [agentSkills])
       ]);
+
+    # Git identity + sign-only gpg-agent access.
+    #
+    # Signing never exposes the host agent socket itself. Instead, on the
+    # host (before bwrap starts) the wrapper:
+    #   1. builds a throwaway GNUPGHOME holding only the signing key's
+    #      PUBLIC key (exported from the host keyring at invocation time,
+    #      so key rotation needs no rebuild) and a gpg.conf with
+    #      no-autostart (the jail must never spawn its own agent);
+    #   2. starts lib/gpg-sign-proxy.py, an Assuan filter in front of the
+    #      host agent's extra socket (restricted mode; falls back to the
+    #      main socket if the extra one isn't there). It only forwards the
+    #      commands needed for PKSIGN, and only for the key's currently
+    #      valid [S]-capable (sub)keygrips -- PKDECRYPT, SCD passthrough,
+    #      secret key export, passphrase/cache access, the [A] (ssh) key,
+    #      key listing, pinentry redirection, ... are all refused;
+    #   3. binds that GNUPGHOME at ~/.gnupg and the proxy socket at the
+    #      default agent socket path (/run/user/$UID/gnupg/S.gpg-agent;
+    #      gpg uses that socketdir because the jail homedir is the default
+    #      ~/.gnupg).
+    # Both are torn down by add-cleanup when the jail exits (the proxy
+    # also has PDEATHSIG as a backstop).
+    signingKeyId =
+      if gitIdentity != null && (gitIdentity.signingKey or null) != null
+      then lib.replaceStrings [" "] [""] gitIdentity.signingKey
+      else null;
+    gitConfig = pkgs.writeText "${name}-gitconfig" (lib.generators.toGitINI ({
+        user =
+          {inherit (gitIdentity) name email;}
+          // lib.optionalAttrs (signingKeyId != null) {signingKey = signingKeyId;};
+      }
+      // lib.optionalAttrs (signingKeyId != null) {
+        gpg.program = "${pkgs.gnupg}/bin/gpg";
+        commit.gpgSign = gitIdentity.signByDefault or true;
+        tag.gpgSign = gitIdentity.signByDefault or true;
+      }));
+    gpgHost = "${pkgs.gnupg}/bin";
+    gitJailOptions =
+      lib.optionals (gitIdentity != null)
+      (with jail.combinators; [
+        (add-runtime ''
+          RUNTIME_ARGS+=(
+            --dir "$HOME/.config"
+            --dir "$HOME/.config/git"
+            --ro-bind ${gitConfig} "$HOME/.config/git/config"
+          )
+        '')
+        # jj (in commonPkgs) reads its identity from its own config/env.
+        (set-env "JJ_USER" gitIdentity.name)
+        (set-env "JJ_EMAIL" gitIdentity.email)
+      ])
+      ++ lib.optionals (signingKeyId != null)
+      (with jail.combinators; [
+        (add-pkg-deps [pkgs.gnupg])
+        (add-cleanup ''
+          if [ -n "''${GPG_PROXY_PID:-}" ]; then kill "$GPG_PROXY_PID" 2>/dev/null || true; fi
+          if [ -n "''${GPG_PROXY_DIR:-}" ]; then rm -rf "$GPG_PROXY_DIR"; fi
+        '')
+        (add-runtime ''
+          GPG_PROXY_PID=""
+          GPG_PROXY_DIR="$(mktemp -d "''${XDG_RUNTIME_DIR:-/tmp}/${name}-gpg.XXXXXX")"
+          mkdir -m 700 "$GPG_PROXY_DIR/gnupg"
+          mapfile -t GPG_SIGN_GRIPS < <(
+            ${gpgHost}/gpg --batch --with-colons --with-keygrip -k ${signingKeyId} 2>/dev/null \
+              | ${pkgs.gawk}/bin/awk -F: '/^(pub|sub):/ { ok = ($2 !~ /[erdin]/ && $12 ~ /s/) } /^grp:/ && ok { print $10; ok = 0 }'
+          ) || true
+          GPG_UPSTREAM="$(${gpgHost}/gpgconf --list-dirs agent-extra-socket)"
+          [ -S "$GPG_UPSTREAM" ] || GPG_UPSTREAM="$(${gpgHost}/gpgconf --list-dirs agent-socket)"
+          if [ "''${#GPG_SIGN_GRIPS[@]}" -gt 0 ] && [ -S "$GPG_UPSTREAM" ] \
+            && ${gpgHost}/gpg --batch --export ${signingKeyId} 2>/dev/null \
+              | ${gpgHost}/gpg --batch --quiet --no-autostart --homedir "$GPG_PROXY_DIR/gnupg" --import 2>/dev/null; then
+            printf 'no-autostart\ntrust-model always\n' >"$GPG_PROXY_DIR/gnupg/gpg.conf"
+            GPG_PROXY_ARGS=()
+            for g in "''${GPG_SIGN_GRIPS[@]}"; do GPG_PROXY_ARGS+=(--allow-grip "$g"); done
+            ${pkgs.python3}/bin/python3 -I ${./gpg-sign-proxy.py} \
+              "$GPG_PROXY_DIR/gnupg/S.gpg-agent" "$GPG_UPSTREAM" "''${GPG_PROXY_ARGS[@]}" </dev/null >/dev/null 2>&1 &
+            GPG_PROXY_PID=$!
+            for _ in $(seq 50); do [ -S "$GPG_PROXY_DIR/gnupg/S.gpg-agent" ] && break; sleep 0.05; done
+            GPG_JAIL_SOCKDIR="/run/user/$(id -u)/gnupg"
+            RUNTIME_ARGS+=(
+              --perms 0700 --dir "$GPG_JAIL_SOCKDIR"
+              --bind "$GPG_PROXY_DIR/gnupg/S.gpg-agent" "$GPG_JAIL_SOCKDIR/S.gpg-agent"
+              # (also at ~/.gnupg/S.gpg-agent via this bind, in case gpg
+              # falls back to the homedir socket)
+              --bind "$GPG_PROXY_DIR/gnupg" "$HOME/.gnupg"
+            )
+          else
+            echo "${name}: gpg signing key ${signingKeyId} or agent not available; commit signing will fail in the jail" >&2
+          fi
+        '')
+      ]);
   in
     jail name program (with jail.combinators; (
       commonJailOptions
+      ++ gitJailOptions
       ++ nugetJailOptions
       ++ extraCombinators
       ++ [
