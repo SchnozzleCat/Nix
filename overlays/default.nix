@@ -28,19 +28,19 @@
       });
     };
 
-    # Pin csharpier to 1.4.0 (nixpkgs ships 1.3.0). nugetHash is an argument
+    # Pin csharpier to 1.4.2 (nixpkgs ships 1.3.0). nugetHash is an argument
     # of buildDotnetGlobalTool (not an attr), so re-invoke it instead of
     # using overrideAttrs. Replace fakeHash with the "got:" hash from the
     # first build.
     csharpier = prev.buildDotnetGlobalTool {
       pname = "csharpier";
-      version = "1.4.0";
+      version = "1.4.2";
       executables = "csharpier";
-      # 1.4.0 ships tools/net10.0 + net11.0; the default SDK is older and
+      # 1.4.2 ships tools/net10.0 + net11.0; the default SDK is older and
       # reports DotnetToolSettings.xml as missing.
       dotnet-sdk = final.dotnetCorePackages.sdk_11_0;
       dotnet-runtime = final.dotnetCorePackages.sdk_11_0;
-      nugetHash = "sha256-lClVZLgx5Mg+SoC7BEy3xm/Tq0Ud+XPDLGnTYer9IGw=";
+      nugetHash = "sha256-oUqMa388z2Ni4Q3E1pBIVdRwoRVQ5D+3z9WpQ1qops0=";
       inherit (prev.csharpier) meta;
     };
 
