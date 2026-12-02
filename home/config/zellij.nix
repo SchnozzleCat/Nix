@@ -5,7 +5,14 @@
 # kdl
 ''
   show_startup_tips false
-  on_force_close "quit"
+  on_force_close "detach"
+  pane_frames true
+  pane_frame_style "full"
+  ui {
+    pane_frames {
+      rounded_corners true
+    }
+  }
   keybinds clear-defaults=true {
     shared_except "locked" {
       bind "Ctrl Alt n" { NewPane; }
@@ -37,6 +44,9 @@
     }
     renamepane {
       bind "Esc" { SwitchToMode "Normal"; }
+    }
+    scroll {
+      bind "Ctrl c" { ScrollToBottom; SwitchToMode "Normal"; }
     }
   }
   theme "teide_dark"

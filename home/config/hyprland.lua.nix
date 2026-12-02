@@ -59,6 +59,13 @@ in ''
   })
 
   hl.window_rule({
+    name = "special:scratch_inbox",
+    match = { class = "zellij-inbox" },
+    float = true,
+    no_anim = true,
+  })
+
+  hl.window_rule({
     name = "special:pwvucontrol",
     match = { class = "com.saivert.pwvucontrol" },
     float = true,
@@ -242,11 +249,12 @@ in ''
 
   -- Scratchpads
   hl.bind(mainMod .. " + w", hl.dsp.exec_cmd("pypr toggle term"))
+  hl.bind(mainMod .. " + q", hl.dsp.exec_cmd("pypr toggle inbox"))
   hl.bind(mainMod .. " + s", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center audio"))
 
   -- Window management
   hl.bind(mainMod .. " + Z", hl.dsp.window.pin())
-  hl.bind(mainMod .. " + a", hl.dsp.exec_cmd("alacritty -e zellij"))
+  hl.bind(mainMod .. " + a", hl.dsp.exec_cmd("alacritty -e zellij-scratch"))
   hl.bind(mainMod .. " + SHIFT + a", hl.dsp.exec_cmd("alacritty"))
   hl.bind(mainMod .. " + n", hl.dsp.exec_cmd("alacritty -e ${pkgs.master.yazi}/bin/yazi", {
     float = true,

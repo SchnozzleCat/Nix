@@ -91,6 +91,19 @@ in {
     eza
     fd
     television
+
+    # Start (or attach to) a throwaway zellij session that is deleted when its
+    # window closes. Closing always detaches the client (on_force_close
+    # "detach"), so permanent sessions switched to from here survive; only the
+    # scratch session itself is removed. Rename it to keep it.
+    (pkgs.writeShellScriptBin "zellij-scratch" ''
+      name=''${1:-scratch-$(date +%H%M%S)-$$}
+      cleanup() {
+        ${pkgs.util-linux}/bin/setsid -f ${config.programs.zellij.package}/bin/zellij delete-session --force "$name" >/dev/null 2>&1
+      }
+      trap cleanup EXIT HUP TERM
+      ${config.programs.zellij.package}/bin/zellij attach -c "$name"
+    '')
     bat
     dust
     nix-output-monitor
@@ -194,6 +207,14 @@ in {
         {
           on = ["g" "n"];
           run = "cd ~/.nixos";
+        }
+        {
+          on = ["g" "w"];
+          run = "cd ~/Worktrees";
+        }
+        {
+          on = ["g" "r"];
+          run = "cd ~/Repositories";
         }
         {
           on = ["g" "l"];
@@ -300,6 +321,9 @@ in {
   home.file.".config/zellij/layouts/default.kdl".text = import ./config/zellij-default.nix {
     inherit pkgs inputs;
   };
+  home.file.".config/zellij/layouts/inbox.kdl".text = import ./config/zellij-inbox.nix {
+    inherit pkgs inputs;
+  };
 
   programs.zoxide = {
     enable = true;
@@ -311,7 +335,25 @@ in {
       set -g fish_greeting
       bind -s \ce "neovim"
       bind -s \cg "lazygit"
-      bind -s \cb "television && z (z ~/Repositories && tv git-repos)"
+      function trepos
+        tv git-repos ~/Repositories --source-command "fd -g .git -HL -t d -d 10 --prune $HOME/Repositories --exec dirname '{}'"
+      end
+      bind -s \ct "trepos; commandline -f repaint"
+      function lwt
+        set -l tmp (mktemp -t lazyworktree.selection.XXXXXX)
+        or return 1
+        lazyworktree --output-selection="$tmp" $argv
+        set -l rc $status
+        if test $rc -eq 0; and test -s "$tmp"
+          set -l dir (cat "$tmp")
+          if test -n "$dir"; and test -d "$dir"
+            cd -- $dir
+          end
+        end
+        rm -f "$tmp"
+        return $rc
+      end
+      bind -s \cw "lwt; commandline -f repaint"
       function yy
         set tmp (mktemp -t "yazi-cwd.XXXXXX")
         yazi $argv --cwd-file="$tmp"

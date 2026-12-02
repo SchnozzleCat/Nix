@@ -308,6 +308,7 @@ in {
       inetutils
 
       # Misc
+      lazyworktree
       obsidian
       crosspipe
       easyeffects
@@ -570,9 +571,16 @@ in {
     plugins = ["scratchpads", "expose", "magnify"]
 
     [scratchpads.term]
-    command = "alacritty --class terminal-float -e zellij"
+    command = "alacritty --class terminal-float -e zellij-scratch scratchterm"
     animation = "fromBottom"
     margin = 50
+
+    [scratchpads.inbox]
+    command = "alacritty --class zellij-inbox -e zellij attach -c sessions options --default-layout inbox"
+    class = "zellij-inbox"
+    animation = ""
+    size = "70% 70%"
+    position = "15% 15%"
   '';
 
   home.file.".config/hypr/hyprshade.toml".text = ''
