@@ -318,7 +318,9 @@ in {
     enable = true;
   };
   home.file.".config/zellij/config.kdl".text = import ./config/zellij.nix {inherit pkgs inputs;};
-  home.file.".config/zellij/layouts/default.kdl".text = import ./config/zellij-default.nix {
+  # Named "main" (not "default") so it can't collide with zellij's built-in
+  # "default" layout, which the session manager may pick for new sessions.
+  home.file.".config/zellij/layouts/main.kdl".text = import ./config/zellij-default.nix {
     inherit pkgs inputs;
   };
   home.file.".config/zellij/layouts/inbox.kdl".text = import ./config/zellij-inbox.nix {

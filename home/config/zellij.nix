@@ -5,6 +5,9 @@
 # kdl
 ''
   show_startup_tips false
+  default_layout "main"
+  // Tabbed panes: stacks show their pane titles in a row like tabs
+  stacked_pane_list_orientation "horizontal"
   on_force_close "detach"
   pane_frames true
   pane_frame_style "full"
@@ -16,6 +19,7 @@
   keybinds clear-defaults=true {
     shared_except "locked" {
       bind "Ctrl Alt n" { NewPane; }
+      bind "Ctrl Alt N" { NewPane "stacked"; }
       bind "Ctrl Alt t" { NewTab; }
       bind "Ctrl Alt m" { ToggleFloatingPanes; }
       bind "Ctrl Alt j" { MoveFocus "Down"; }
