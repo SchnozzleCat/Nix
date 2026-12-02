@@ -200,6 +200,9 @@ in {
         extraPkgs =
           [
             inputs.aspire-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
+            # The configured nixvim (plugins, keymaps, LSPs) so pi's
+            # external-editor key (Ctrl+G) opens the prompt in it.
+            config.programs.nixvim.build.package
           ]
           # The custom godot fork itself: the exact editor derivation the
           # home module installs on the host (identical rev + Tracy flags to
@@ -223,7 +226,12 @@ in {
         # in argument order, and the runtime args run after the static
         # ones (see lib/jailed-pi.nix).
         extraCombinators =
-          lib.optionals config.programs.godot4-mono-schnozzlecat.enable
+          # pi's external editor falls back to $VISUAL/$EDITOR.
+          (with (inputs.jail-nix.lib.init pkgs).combinators; [
+            (set-env "EDITOR" "nvim")
+            (set-env "VISUAL" "nvim")
+          ])
+          ++ lib.optionals config.programs.godot4-mono-schnozzlecat.enable
           (with (inputs.jail-nix.lib.init pkgs).combinators; [
             (compose [
               (add-runtime ''
