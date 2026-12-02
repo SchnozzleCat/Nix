@@ -232,6 +232,26 @@
     no-new-session
     mount-cwd
 
+    # Git worktrees (and launching from a repo subdirectory): the cwd's
+    # `.git` is then just a pointer file to <main>/.git/worktrees/<name>,
+    # and git needs the shared common dir (<main>/.git: objects, refs,
+    # config) too, which lives outside the cwd mount. Resolve it on the
+    # host before bwrap starts and bind it read-write at the same path
+    # (bwrap creates the missing parent dirs). Only the .git dir is
+    # exposed, not the main checkout's working tree. No-op outside a repo
+    # or when the common dir is already under $PWD.
+    # NOTE: as with a normal in-cwd repo, the agent can write .git/hooks
+    # and .git/config, which host-side git will later honor.
+    (add-runtime ''
+      if GIT_COMMON_DIR="$(${pkgs.git}/bin/git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
+        && [ -d "$GIT_COMMON_DIR" ]; then
+        case "$GIT_COMMON_DIR/" in
+          "$PWD"/*) ;;
+          *) RUNTIME_ARGS+=(--bind "$GIT_COMMON_DIR" "$GIT_COMMON_DIR") ;;
+        esac
+      fi
+    '')
+
     # Credentials resolved from the host pass store at invocation time.
     (pass-env "OPENCODE_API_KEY" "opencode-api-key")
     (pass-env "BRAVE_SEARCH_API_KEY" "brave-search-api-key")
