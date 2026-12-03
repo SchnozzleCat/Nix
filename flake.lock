@@ -366,11 +366,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796159794,
-        "narHash": "sha256-vX9ixq/0rzZv2Cc4jEc6rvrGa8/yH0tGa5BJoTiwg8o=",
+        "lastModified": 1796235516,
+        "narHash": "sha256-Q4PeHj9kgyAjVt6mmhdqZH1e7xlr5XN4YeM10gm7kIQ=",
         "owner": "SchnozzleCat",
         "repo": "inkitty",
-        "rev": "270773515ddc1188321956d132febe59d0982647",
+        "rev": "79dd3731c67f8fad790192cfa4e5cd8c2f7cd917",
         "type": "github"
       },
       "original": {
