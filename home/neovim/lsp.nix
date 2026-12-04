@@ -19,6 +19,11 @@
       dockerls.enable = true;
       docker_compose_language_service.enable = true;
       ruff.enable = true;
+      lemminx = {
+        enable = true;
+        config.settings.xml.catalogs = ["catalog.xml"];
+      };
+
       # ltex = {
       #   enable = true;
       #   config = {
