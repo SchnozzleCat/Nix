@@ -48,9 +48,6 @@ in {
       };
       lazyLoad.settings.event = "DeferredUIEnter";
     };
-    vim-dadbod.enable = true;
-    vim-dadbod-ui.enable = true;
-    vim-dadbod-completion.enable = true;
     fugitive.enable = true;
     transparent = {
       enable = true;
