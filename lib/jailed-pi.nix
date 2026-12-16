@@ -65,14 +65,13 @@
 
   # Built via pkgs.callPackage so it works for external consumers too
   # (they only pass pkgs/lib/jail-nix).
-  claudeCodeExtension =
-    (pkgs.callPackage ./pi-extension.nix {}).buildPiExtension {
-      name = "earendil-works/pi-claude-code";
-      version = "d5b5e04c314d3452d357174d16d10dda34daa2d2"; # main, 2026-11-05
-      # Drop PR #23 (CLAUDE_CODE_ENTRYPOINT=pi-agent): see the patch header.
-      patches = [../home/config/patches/pi-claude-code-drop-entrypoint.patch];
-      hash = "sha256-86zfGr9YoM+I/PmWHDJb8AbcxhYC1m8aOeghJjvN414=";
-    };
+  claudeCodeExtension = (pkgs.callPackage ./pi-extension.nix {}).buildPiExtension {
+    name = "earendil-works/pi-claude-code";
+    version = "d5b5e04c314d3452d357174d16d10dda34daa2d2"; # main, 2026-11-05
+    # Drop PR #23 (CLAUDE_CODE_ENTRYPOINT=pi-agent): see the patch header.
+    patches = [../home/config/patches/pi-claude-code-drop-entrypoint.patch];
+    hash = "sha256-86zfGr9YoM+I/PmWHDJb8AbcxhYC1m8aOeghJjvN414=";
+  };
 
   # Common packages available to the jailed pi agent.
   #
@@ -153,6 +152,11 @@
 
     # claude CLI for the pi-claude-code extension (see claude-code above)
     claude-code
+
+    (pkgs.runCommand "psql" {} ''
+      mkdir -p $out/bin
+      ln -s ${pkgs.postgresql_18}/bin/psql $out/bin/psql
+    '')
 
     wl-clipboard
     pre-commit
@@ -335,6 +339,24 @@
         --ro-bind-try /sys/dev /sys/dev
         --ro-bind-try /sys/devices /sys/devices
       )
+    '')
+
+    # csharprepl-connector: host CSharpRepl sessions publish their Unix
+    # sockets at $XDG_RUNTIME_DIR/csharprepl-connector/connector-<pid>.sock.
+    # The jail has its own (tmpfs) runtime dir, so bind the host directory
+    # in read-write. Bind the *directory* (created on the host first if
+    # missing) rather than individual sockets, so REPLs started after the
+    # jail launches are visible too.
+    (add-runtime ''
+      if [ -n "''${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
+        mkdir -p "$XDG_RUNTIME_DIR/csharprepl-connector"
+        chmod 700 "$XDG_RUNTIME_DIR/csharprepl-connector"
+        RUNTIME_ARGS+=(
+          --dir "$XDG_RUNTIME_DIR"
+          --bind "$XDG_RUNTIME_DIR/csharprepl-connector" "$XDG_RUNTIME_DIR/csharprepl-connector"
+          --setenv XDG_RUNTIME_DIR "$XDG_RUNTIME_DIR"
+        )
+      fi
     '')
     (set-env "LD_LIBRARY_PATH" (pkgs.lib.makeLibraryPath (with pkgs; [wayland libxkbcommon libGL vulkan-loader mesa])))
     (set-env "LIBGL_DRIVERS_PATH" "${pkgs.mesa}/lib/dri")
