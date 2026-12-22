@@ -89,6 +89,15 @@ in {
     exec = "${app-browser} --app=https://derkyjadex.github.io/M8WebDisplay/";
   };
 
+  # Token is resolved from pass at launch so it never lands in the store.
+  xdg.desktopEntries.aspire-dashboard = {
+    name = "Aspire Dashboard";
+    exec = toString (pkgs.writeShellScript "aspire-dashboard" ''
+      token="$(${pkgs.pass}/bin/pass show aspiredashboardtoken | head -n1)"
+      exec ${app-browser} --app="https://localhost:17078/login?t=$token"
+    '');
+  };
+
   home.file.".agents/skills" = {
     source = agent-skills;
     recursive = true;
