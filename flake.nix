@@ -62,6 +62,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Lumiere, terminal diff viewer with coding-agent review threads
+    # (https://github.com/aduverger/lumiere). Built from source against our
+    # nixpkgs (needs rustc >= 1.97.1).
+    lumiere = {
+      url = "github:aduverger/lumiere";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Dependency of lib/jailed-pi.nix (the bwrap sandbox the jailed pi
     # coding agent runs in), pinned like nixpkgs. See lib/jailed-pi.nix.
     jail-nix.url = "sourcehut:~alexdavid/jail.nix";

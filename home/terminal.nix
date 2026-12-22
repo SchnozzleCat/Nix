@@ -112,6 +112,8 @@ in {
     inputs.googleworkspace-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
     # Aspire CLI (https://aspire.dev/get-started/install-cli/)
     inputs.aspire-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # Lumiere diff viewer (pkgs/default.nix, from inputs.lumiere)
+    pkgs.lumiere
     # (wrap {
     #   pkg = pkgs.linear-cli;
     #   bin = "linear";

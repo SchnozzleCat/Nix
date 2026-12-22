@@ -25,7 +25,26 @@
 #     flake prefetch github:<owner>/<repo>/<rev>
 # to get `hash`, then set `npmDepsHash` to pkgs.lib.fakeHash and paste the
 # "got: sha256-..." into the spec from the failed build.
-{pkgs}: [
+{
+  pkgs,
+  inputs,
+}: [
+  # Lumiere's /lumiere command + lumiere_reply tool, taken from the same
+  # pinned flake input as the lumiere binary (inputs.lumiere, see flake.nix)
+  # so extension and CLI versions always match. Upstream's manifest points
+  # at ./dist/index.js (a tsc output not in git); pi loads TS via jiti, so
+  # repoint it at ./index.ts instead of building. No runtime npm deps (only
+  # pi-provided peers), so no node_modules needed. Tests/scripts dropped.
+  {
+    pkg =
+      pkgs.runCommand "pi-lumiere" {nativeBuildInputs = [pkgs.jq];} ''
+        mkdir -p "$out"
+        cp ${inputs.lumiere}/pi-extension/{index,mux,review-display}.ts \
+          ${inputs.lumiere}/pi-extension/{README.md,LICENSE} "$out/"
+        jq '.pi.extensions = ["./index.ts"] | del(.scripts, .devDependencies)' \
+          ${inputs.lumiere}/pi-extension/package.json > "$out/package.json"
+      '';
+  }
   {
     name = "alex35mil/agentic-af";
     version = "2b100534808ee99c0085214b1583db7877ef73bf"; # main, 2026-11-05

@@ -192,7 +192,7 @@ in {
             if p ? pkg
             then p.pkg
             else pkgs.buildPiExtension p
-        ) (import ./config/pi-extensions.nix {inherit pkgs;});
+        ) (import ./config/pi-extensions.nix {inherit pkgs inputs;});
         # Aspire CLI (inputs.aspire-cli, see flake.nix): self-contained
         # binary auto-patched against icu/openssl/zlib/stdenv.cc.lib --
         # runtime libs the jail's commonPkgs already expose, so pi can
@@ -200,6 +200,9 @@ in {
         extraPkgs =
           [
             inputs.aspire-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
+            # lumiere CLI for the /lumiere extension (home/config/pi-extensions.nix)
+            # and its `lumiere thread reply` / lumiere_reply tool.
+            pkgs.lumiere
             # The configured nixvim (plugins, keymaps, LSPs) so pi's
             # external-editor key (Ctrl+G) opens the prompt in it.
             config.programs.nixvim.build.package
@@ -230,6 +233,18 @@ in {
           (with (inputs.jail-nix.lib.init pkgs).combinators; [
             (set-env "EDITOR" "nvim")
             (set-env "VISUAL" "nvim")
+            # Lumiere review threads live in ~/.local/state/lumiere. The
+            # host-side viewer writes them; the jailed pi answers via
+            # `lumiere thread reply`, so bind just that dir read-write
+            # (created on the host first so the bind always lands).
+            (add-runtime ''
+              mkdir -p "$HOME/.local/state/lumiere"
+              RUNTIME_ARGS+=(
+                --dir "$HOME/.local"
+                --dir "$HOME/.local/state"
+                --bind "$HOME/.local/state/lumiere" "$HOME/.local/state/lumiere"
+              )
+            '')
           ])
           ++ lib.optionals config.programs.godot4-mono-schnozzlecat.enable
           (with (inputs.jail-nix.lib.init pkgs).combinators; [

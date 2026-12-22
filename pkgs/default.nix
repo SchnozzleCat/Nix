@@ -21,6 +21,22 @@ in {
   raspberrypifw-uart10 = pkgs.callPackage ./raspberrypifw-uart10 {};
   spine = pkgs.callPackage ./spine {};
 
+  # Lumiere diff viewer (inputs.lumiere, see flake.nix). Upstream enables
+  # git2's `unstable-sha256`, which only exists in libgit2's *vendored*
+  # experimental build (no system libgit2-experimental in nixpkgs). nixpkgs'
+  # cargoSetupHook force-exports LIBGIT2_NO_VENDOR=1 from preConfigureHooks
+  # (after `preConfigure`), so re-allow vendoring just before the build.
+  # zlib: lets libz-sys link the system lib via pkg-config (also forced by
+  # the hook) instead of compiling its bundled copy.
+  lumiere = inputs.lumiere.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    buildInputs = (old.buildInputs or []) ++ [pkgs.zlib];
+    preBuild =
+      (old.preBuild or "")
+      + ''
+        export LIBGIT2_NO_VENDOR=0
+      '';
+  });
+
   # bwrap-sandboxed pi coding agent (function, not a derivation -- call it:
   # `pkgs.makeJailedPi {extensionPackages = [...];}`). Shared implementation
   # with outputs.lib.makeJailedPi; see lib/jailed-pi.nix.
