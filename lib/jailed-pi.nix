@@ -73,7 +73,7 @@
   # (pkgs/pi-sandbox-image.nix) but stripped of anything too specific:
   #   - the other agents (claude-code)
   #   - host secret plumbing (pass, gnupg, gh/linear wrappers)
-  #   - host daemon forwarding (docker)
+  #   - host daemon forwarding (docker; opt in via hostPodmanSocket)
   #   - the container prompt (starship)
   #   - language SDKs only some projects need (R, dotnet, jdk, maven)
   #   - GUI libs (xorg.*) and the Godot-from-source build toolchain
@@ -111,13 +111,6 @@
     git
     jujutsu
     just
-
-    # containers: CLIs to drive the host's podman/docker socket, which is
-    # bind-mounted into the jail by `docker-socket` in commonJailOptions.
-    # `docker-client` is the docker CLI only (no daemon pulled in);
-    # `podman` is the native client for the same socket.
-    podman
-    docker-client
 
     # search
     ripgrep
@@ -290,29 +283,6 @@
     (readwrite (noescape "~/.claude"))
     (try-rw-bind (noescape "~/.claude.json") (noescape "~/.claude.json"))
 
-    # Forward the host's podman/docker socket into the jail so pi can run
-    # `docker` / `podman` against the host daemon.
-    #
-    # We bind the *real* socket at /run/podman/podman.sock, not the
-    # /run/docker.sock symlink that `dockerSocket.enable` creates: bwrap
-    # would bind the symlink itself, and its target (/run/podman/...)
-    # doesn't exist inside the jail, leaving a dangling link. `try-rw-bind`
-    # (--bind-try) tolerates the socket being absent -- e.g. if
-    # podman.socket hasn't been started yet -- so pi still launches; docker
-    # commands then just fail with ECONNREFUSED instead of taking the whole
-    # jail down.
-    #
-    # Access caveat: bwrap unshares the user namespace and maps only the
-    # primary gid (it writes "deny" to setgroups), so linus's `podman`
-    # *supplementary* group membership does NOT apply inside the jail. The
-    # companion host change in configuration.nix re-targets the podman
-    # socket's group to `users` (linus's primary gid, which bwrap DOES map)
-    # so connect() succeeds. Without that, the bind is visible but every
-    # request returns EACCES.
-    (try-rw-bind "/run/podman/podman.sock" "/run/podman/podman.sock")
-    (set-env "DOCKER_HOST" "unix:///run/podman/podman.sock")
-    (set-env "CONTAINER_HOST" "unix:///run/podman/podman.sock")
-
     # Wayland + GPU passthrough (e.g. to run Godot). The socket path is
     # only known at invocation time, so resolve it on the host before bwrap
     # starts (RUNTIME_ARGS, like the nuget/skills binds below). Skipped if
@@ -406,7 +376,21 @@ in
     # signingKey, the jail gets a SIGN-ONLY view of the host gpg-agent; see
     # gitJailOptions below.
     gitIdentity ? null,
+    # DANGEROUS, off by default: bind the host's *rootful* podman socket
+    # into the jail (plus the podman/docker CLIs). Anyone who can talk to it
+    # can start a privileged container mounting the host's /, i.e. this
+    # gives the agent root on the host and voids the sandbox. Only enable it
+    # for projects where you trust everything the agent reads.
+    hostPodmanSocket ? false,
   }: let
+    # The real socket, not the /run/docker.sock symlink (it would dangle in
+    # the jail). try-rw-bind tolerates the socket being absent.
+    podmanJailOptions = lib.optionals hostPodmanSocket (with jail.combinators; [
+      (try-rw-bind "/run/podman/podman.sock" "/run/podman/podman.sock")
+      (set-env "DOCKER_HOST" "unix:///run/podman/podman.sock")
+      (set-env "CONTAINER_HOST" "unix:///run/podman/podman.sock")
+      (add-pkg-deps [pkgs.podman pkgs.docker-client])
+    ]);
     extArgs =
       pkgs.lib.concatMapStringsSep " "
       (p: "-e ${p}")
@@ -653,6 +637,7 @@ in
       commonJailOptions
       ++ gitJailOptions
       ++ nugetJailOptions
+      ++ podmanJailOptions
       ++ extraCombinators
       ++ [
         (add-pkg-deps commonPkgs)

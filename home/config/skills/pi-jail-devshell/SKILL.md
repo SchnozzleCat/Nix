@@ -18,7 +18,7 @@ clears the environment and only bind-mounts the store paths in its own
 runtime closure, so the ONLY tools pi can reach are the ones in that
 closure. The default package set (`commonPkgs`) covers general-purpose dev:
 bash/coreutils/grep/find, git + jujutsu, just, curl/wget/jq, ripgrep/fd,
-archives, diff/patch, podman + docker clients, icu/openssl/libstdc++ runtime
+archives, diff/patch, icu/openssl/libstdc++ runtime
 libs, python3, nodejs, and combined .NET SDKs (10/9/8, with `DOTNET_ROOT`
 injected). (The Godot-from-source build toolchain used to live here; it was
 removed from the base jail because of its closure cost -- see the
@@ -170,9 +170,10 @@ there, the jail's `PATH` will not contain it.
    skills bundle (`~/.agents/skills`, built from
    `~/.nixos/home/config/skills` by home-manager) is read-only inside the
    jail via an `agentSkills` ro-bind from `lib/jailed-pi.nix`.
-4. The jail forwards network access and the host podman/docker socket
-   (with `DOCKER_HOST` set); container builds/upstreams work without
-   extra configuration.
+4. The jail forwards network access, but NOT the host podman/docker
+   socket. `hostPodmanSocket = true` adds it (plus the CLIs and
+   `DOCKER_HOST`), but the socket is rootful, so it gives the agent root on
+   the host. Only set it when the user explicitly asks for it.
 5. The closure cost is real: language SDKs can add hundreds of MB. Only
    give the jail what this project actually needs.
 6. Prefer `outputs.lib.makeJailedPi pkgs {...}` in external flakes over
