@@ -167,7 +167,7 @@
     enable = true;
     enableIPv6 = true;
     externalInterface = "end0";
-    internalInterfaces = ["wg0" "wg1"];
+    internalInterfaces = ["wg0"]; # not wg1: those clients only get Jellyfin
   };
   # SMB share of /mnt/raid for Windows hosts
   services.samba = {
@@ -253,20 +253,8 @@
       # /run/secrets/wg-jellyfin-private (see sops.secrets above).
       privateKeyFile = config.sops.secrets.wg-jellyfin-private.path;
 
-      # No NAT or forwarding needed, since traffic is local to the Pi
-      postSetup = ''
-        # Allow only Jellyfin traffic in via wg1. No DNAT needed: the Jellyfin
-        # container publishes 0.0.0.0:8096 on the host, so INPUT + docker-proxy
-        # already delivers traffic to 10.1.0.1:8096. (DNAT to 127.0.0.1 gets
-        # dropped as a martian packet on non-loopback interfaces.)
-        ${pkgs.iptables}/bin/iptables -A INPUT -i wg1 -p tcp --dport 8096 -j ACCEPT
-        ${pkgs.iptables}/bin/iptables -A INPUT -i wg1 -j DROP
-      '';
-      postShutdown = ''
-        ${pkgs.iptables}/bin/iptables -D INPUT -i wg1 -p tcp --dport 8096 -j ACCEPT
-        ${pkgs.iptables}/bin/iptables -D INPUT -i wg1 -j DROP
-      '';
-
+      # Clients may only reach Jellyfin; enforced by the wg1-guard firewall
+      # chain below.
       peers = [
         {
           publicKey = "261oRRpK/yeyXfcB34djnKVMfyLlk3pMyL/TNaGa4F4=";
@@ -280,30 +268,35 @@
     };
   };
 
-  # Restrict wg1 clients to Jellyfin tcp/8096 only.
-  # NOTE: we're on podman, not docker, so there is no DOCKER-USER chain.
-  # The equivalent hook is the FORWARD chain scoped to the podman bridge
-  # (netavark's default bridge for the rootful "podman" network is podman0).
-  # Container-published ports are DNAT'd in PREROUTING, so client traffic to
-  # Jellyfin traverses FORWARD (in-interface stays wg1), while traffic to
-  # host-network services (e.g. pihole) stays in INPUT (covered by the
-  # wg1 postSetup rules above).
-  systemd.services.wg1-jellyfin-guard = {
-    description = "Restrict wg1 WireGuard clients to Jellyfin tcp/8096 in podman FORWARD";
-    wantedBy = ["multi-user.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStop = ''
-        ${pkgs.iptables}/bin/iptables -w -D FORWARD -i wg1 -o podman0 -p tcp --dport 8096 -j ACCEPT || true
-        ${pkgs.iptables}/bin/iptables -w -D FORWARD -i wg1 -o podman0 -j DROP || true
-      '';
-    };
-    script = ''
-      ${pkgs.iptables}/bin/iptables -w -C FORWARD -i wg1 -o podman0 -p tcp --dport 8096 -j ACCEPT 2>/dev/null || \
-        ${pkgs.iptables}/bin/iptables -w -I FORWARD 1 -i wg1 -o podman0 -p tcp --dport 8096 -j ACCEPT
-      ${pkgs.iptables}/bin/iptables -w -C FORWARD -i wg1 -o podman0 -j DROP 2>/dev/null || \
-        ${pkgs.iptables}/bin/iptables -w -I FORWARD 2 -i wg1 -o podman0 -j DROP
+  # Restrict wg1 clients to Jellyfin tcp/8096: no other Pi services, no other
+  # containers, no LAN/internet.
+  #
+  # The chain is hooked in at the TOP of INPUT and FORWARD, ahead of
+  # nixos-fw (whose allowed ports apply to every interface) and the wg0/NAT
+  # forward rules. Published container ports are DNAT'd in PREROUTING, so
+  # Jellyfin traffic normally arrives via FORWARD towards podman0; the INPUT
+  # case covers a userland port proxy. The firewall re-runs extraCommands on
+  # reload, hence the cleanup first.
+  networking.firewall = {
+    extraCommands = ''
+      ip46tables -D INPUT -i wg1 -j wg1-guard 2>/dev/null || true
+      ip46tables -D FORWARD -i wg1 -j wg1-guard 2>/dev/null || true
+      ip46tables -F wg1-guard 2>/dev/null || true
+      ip46tables -X wg1-guard 2>/dev/null || true
+
+      ip46tables -N wg1-guard
+      ip46tables -A wg1-guard -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+      ip46tables -A wg1-guard -o podman0 -p tcp --dport 8096 -j ACCEPT
+      ip46tables -A wg1-guard -m addrtype --dst-type LOCAL -p tcp --dport 8096 -j ACCEPT
+      ip46tables -A wg1-guard -j DROP
+      ip46tables -I INPUT 1 -i wg1 -j wg1-guard
+      ip46tables -I FORWARD 1 -i wg1 -j wg1-guard
+    '';
+    extraStopCommands = ''
+      ip46tables -D INPUT -i wg1 -j wg1-guard 2>/dev/null || true
+      ip46tables -D FORWARD -i wg1 -j wg1-guard 2>/dev/null || true
+      ip46tables -F wg1-guard 2>/dev/null || true
+      ip46tables -X wg1-guard 2>/dev/null || true
     '';
   };
 
