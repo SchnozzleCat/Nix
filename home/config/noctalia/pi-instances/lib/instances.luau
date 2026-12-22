@@ -19,7 +19,7 @@ M.STATE_DIR = "~/.cache/pi-instances"
 -- How long a report stays live after its last heartbeat (heartbeat is 20 s).
 M.TTL_SECONDS = 120
 
--- Status light colors (match the colorScheme in home/linus-desktop.nix).
+-- Status light colors (Catppuccin Mocha).
 M.COLOR = {
   done = "#a6e3a1", -- green  (base0B): finished, nothing pending
   working = "#f9e2af", -- yellow (base0A): agent loop is running

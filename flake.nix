@@ -37,15 +37,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # nix-citizen.url = "github:LovingMelody/nix-citizen";
-
-    neovim-nightly-overlay = {
-      url = "github:nix-community/neovim-nightly-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nix-colors.url = "github:misterio77/nix-colors";
-
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -111,10 +102,6 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    mesa-git-nix = {
-      url = "github:Daaboulex/mesa-git-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = {
@@ -122,8 +109,6 @@
     nixpkgs,
     home-manager,
     nixvim,
-    nix-colors,
-    # nix-citizen,
     nixos-hardware,
     ...
   } @ inputs: let
@@ -362,12 +347,11 @@
           ];
         };
         extraSpecialArgs = {
-          inherit inputs outputs nix-colors;
+          inherit inputs outputs;
         };
         modules = [
           # > Our main home-manager configuration file <
           ./home/linus-desktop.nix
-          nix-colors.homeManagerModules.default
           nixvim.homeModules.nixvim
           self.homeModules.godot4-mono-schnozzlecat
           inputs.nix-index-database.homeModules.nix-index
@@ -384,12 +368,11 @@
           ];
         };
         extraSpecialArgs = {
-          inherit inputs outputs nix-colors;
+          inherit inputs outputs;
         };
         modules = [
           # > Our main home-manager configuration file <
           ./home/linus-laptop.nix
-          nix-colors.homeManagerModules.default
           nixvim.homeModules.nixvim
           self.homeModules.godot4-mono-schnozzlecat
           inputs.nix-index-database.homeModules.nix-index

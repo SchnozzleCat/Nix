@@ -26,7 +26,6 @@
     age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
     secrets = {
       cloudflare-token = {};
-      cloudflared-credentials = {};
       wg-rpi5-private = {};
       wg-jellyfin-private = {};
       # Decrypted before users are created (/run/secrets-for-users).
@@ -121,48 +120,8 @@
           "7359:7359/udp"
         ];
       };
-      # nextcloud-aio-mastercontainer = {
-      #   autoStart = true;
-      #   image = "ghcr.io/nextcloud-releases/all-in-one:latest";
-      #   volumes = [
-      #     "nextcloud_aio_mastercontainer:/mnt/docker-aio-config"
-      #     "/var/run/docker.sock:/var/run/docker.sock:ro"
-      #   ];
-      #   ports = [
-      #     "80:80"
-      #     "8080:8080"
-      #     "8443:8443"
-      #   ];
-      #   environment = {
-      #     NEXTCLOUD_DATADIR = "/mnt/raid/nextcloud";
-      #     SKIP_DOMAIN_VALIDATION = "true";
-      #     APACHE_PORT = "11000";
-      #     APACHE_IP_BINDING = "0.0.0.0";
-      #   };
-      #   extraOptions = [
-      #     "--sig-proxy=false"
-      #   ];
-      # };
     };
   };
-
-  services.cloudflared = {
-    enable = true;
-    tunnels."729e667c-0deb-4724-8614-97f8827279db" = {
-      credentialsFile = config.sops.secrets.cloudflared-credentials.path;
-      default = "http_status:404";
-    };
-  };
-
-  # systemd.services.foundry = {
-  #   wantedBy = [ "multi-user.target" ];
-  #   enable = true;
-  #   serviceConfig = {
-  #     User = "linus";
-  #     Group = "users";
-  #     ExecStart = ''${pkgs.nodejs_22}/bin/node /home/linus/foundry/resources/app/main.js --dataPath=/mnt/ssd/files/shared/foundrydata --port=42069'';
-  #   };
-  # };
 
   # Enable NAT
   networking.nat = {
@@ -316,7 +275,6 @@
 
   environment.systemPackages = with pkgs; [
     git
-    cloudflared
     neovim
     wireguard-ui
   ];

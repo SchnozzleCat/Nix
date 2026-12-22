@@ -1,7 +1,7 @@
 # Lean home profile for headless servers (rpi5).
 # fish + starship + a handful of terminal tools, visually identical to the
 # desktop's terminal.nix theme. Deliberately EXCLUDES the heavy/rickety parts
-# of terminal.nix: neovim-nightly/nixvim (long native aarch64 builds, pulls in
+# of terminal.nix: nixvim (long native aarch64 builds, pulls in
 # the mkdocs/copier python stack whose test suites are timing-flaky on a Pi -
 # e.g. backrefs), yazi, lazygit, zellij, jj toolchain, googleworkspace-cli.
 {

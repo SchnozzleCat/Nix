@@ -4,7 +4,6 @@
   lib,
   config,
   pkgs,
-  nix-colors,
   master,
   ...
 }: {
@@ -26,28 +25,6 @@
           on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
         }
       ];
-    };
-  };
-
-  colorScheme = {
-    name = "schnozzlecat";
-    palette = {
-      base00 = "#1D2228";
-      base01 = "#161a1e";
-      base02 = "#254365";
-      base03 = "#414868";
-      base04 = "#89BEFF";
-      base05 = "#919BCA";
-      base06 = "#a9b1d6";
-      base07 = "#E7EAEE";
-      base08 = "#F97791";
-      base09 = "#FFA064";
-      base0A = "#FFA064";
-      base0B = "#38FFA5";
-      base0C = "#5CCEFF";
-      base0D = "#B1A2FF";
-      base0E = "#FFB3EC";
-      base0F = "#F73F64";
     };
   };
 

@@ -4,18 +4,12 @@
   lib,
   config,
   pkgs,
-  nix-colors,
   ...
 }: let
-  colors = config.colorScheme.palette;
   wrap = import ./utility/wrap.nix {inherit pkgs;};
 in {
   imports = [
     ./neovim/neovim.nix
-  ];
-
-  nixpkgs.overlays = [
-    inputs.neovim-nightly-overlay.overlays.default
   ];
 
   home.file.".config/jj/config.toml".source = ./config/jj.toml;

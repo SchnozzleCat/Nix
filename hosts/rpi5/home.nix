@@ -3,7 +3,7 @@
 # Uses home/linus-server.nix - the lean headless profile (fish, starship, a
 # few terminal tools) rather than the full desktop terminal.nix: the full
 # desktop home means multi-minute native aarch64 builds on the Pi
-# (neovim-nightly + its mkdocs/copier python deps, incl. timing-flaky test
+# (nixvim + its mkdocs/copier python deps, incl. timing-flaky test
 # suites like backrefs and neovim's treesitter specs).
 {
   ...

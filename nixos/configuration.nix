@@ -37,9 +37,6 @@ in {
   sops = {
     defaultSopsFile = ../secrets.yaml;
     age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
-    secrets = {
-      openai-api-key.owner = "linus";
-    };
   };
 
   # Boot
@@ -82,8 +79,6 @@ in {
       7777
     ];
   };
-
-  # networking.wg-quick.interfaces.proton-de350.configFile = config.sops.secrets.wg-proton-de350.path;
 
   # Yubikey
   services.udev.packages = [pkgs.yubikey-personalization];
@@ -243,9 +238,6 @@ in {
     wayland.enable = true;
   };
 
-  # Swaylock
-  security.pam.services.swaylock = {};
-
   # Pipewire
   security.rtkit.enable = true;
   services.pipewire = {
@@ -365,7 +357,6 @@ in {
     pwvucontrol
     alsa-utils
     brightnessctl
-    hyprpaper
     yubikey-manager
     pinentry-gnome3
     podman-compose
@@ -412,7 +403,7 @@ in {
       outputs.overlays.master-packages
 
       # You can also add overlays exported from other flakes:
-      # neovim-nightly-overlay.overlays.default
+      # some-input.overlays.default
 
       # Or define it inline, for example:
       # (final: prev: {
@@ -424,23 +415,6 @@ in {
 
     # Configure your nixpkgs instance
     config = {
-      # packageOverrides = pkgs: {
-      #   steam = pkgs.steam.override {
-      #     extraPkgs = pkgs:
-      #       with pkgs; [
-      #         xorg.libXcursor
-      #         xorg.libXi
-      #         xorg.libXinerama
-      #         xorg.libXScrnSaver
-      #         libpng
-      #         libpulseaudio
-      #         libvorbis
-      #         stdenv.cc.cc.lib
-      #         libkrb5
-      #         keyutils
-      #       ];
-      #   };
-      # };
       # Disable if you don't want unfree packages
       allowUnfree = true;
     };
@@ -465,14 +439,6 @@ in {
       flake-registry = "";
       # Workaround for https://github.com/NixOS/nix/issues/9574
       nix-path = config.nix.nixPath;
-      substituters = [
-        "https://hyprland.cachix.org"
-        "https://nixos-raspberrypi.cachix.org"
-      ];
-      trusted-public-keys = [
-        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
-        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
-      ];
       trusted-users = ["linus"];
     };
     # Opinionated: disable channels

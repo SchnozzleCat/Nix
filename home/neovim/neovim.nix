@@ -50,7 +50,6 @@ in {
     # source was affected by the follow; declaring it explicitly documents
     # that this is intentional and suppresses the warning.
     nixpkgs.source = inputs.nixpkgs;
-    # package = inputs.neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.neovim;
     extraPackages = with pkgs; [
       imagemagick
       nodejs
