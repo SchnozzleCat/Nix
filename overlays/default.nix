@@ -23,6 +23,17 @@
     # and everything else picks it up unchanged.
     pi-coding-agent = final.callPackage "${inputs.pi}/nix/package.nix" {source = inputs.pi;};
 
+    # Track the latest Claude Code release (new models need a newer CLI than
+    # nixpkgs ships). Reuses nixpkgs-master's native-binary package.nix and
+    # only swaps in our own release manifest. To bump:
+    #   v=$(curl -fsSL https://downloads.claude.ai/claude-code-releases/latest)
+    #   curl -fsSL https://downloads.claude.ai/claude-code-releases/$v/manifest.zst.json \
+    #     -o overlays/claude-code/manifest.zst.json
+    claude-code =
+      final.callPackage
+      "${inputs.nixpkgs-master}/pkgs/by-name/cl/claude-code/package.nix"
+      {manifest = final.lib.importJSON ./claude-code/manifest.zst.json;};
+
     # virtualenv 21.14.12 imports `packaging` but nixpkgs doesn't list it as a
     # dependency -> ModuleNotFoundError when pre-commit (which hardcodes
     # virtualenv's store path) installs python hooks. Patch virtualenv only in
