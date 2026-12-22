@@ -87,15 +87,6 @@ with pkgs.vimPlugins; [
     };
   }
   {
-    name = "A7Lavinraj/fyler.nvim";
-    pkg = fyler-nvim;
-    spec.after = ''
-      function()
-        require('fyler').setup({})
-      end
-    '';
-  }
-  {
     name = "mason-org/mason.nvim";
     pkg = mason-nvim;
     spec.event = "DeferredUIEnter";

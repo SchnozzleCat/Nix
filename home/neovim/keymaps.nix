@@ -95,12 +95,6 @@
     }
     {
       mode = "n";
-      key = "<leader>O";
-      action = ''<cmd>Fyler kind=float<cr>'';
-      options.desc = "Fyler Float";
-    }
-    {
-      mode = "n";
       key = "<leader>ff";
       action = "<cmd>lua Snacks.picker.files({exclude = {'*.uid'}}) <cr>";
       options.desc = "Pick Files";
