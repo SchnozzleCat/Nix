@@ -38,15 +38,9 @@
 }: let
   jail = jail-nix.lib.init pkgs;
 
-  # Pi is packaged in nixpkgs as `pi-coding-agent`. nixos-unstable now
-  # ships 0.84.4, the version the rest of the host setup expects, so we
-  # use it directly. NOTE: if you ever re-pin to a newer version than
-  # nixpkgs ships, the override must ALSO provide `modelData` (the
-  # gitignored generated provider catalog fetched from the matching
-  # @earendil-works/pi-ai npm tarball) and match whatever the current
-  # nixpkgs recipe's buildPhase/postInstall expect -- the recipe changes
-  # between upstream versions, so a bare version/src/npmDeps override
-  # will break the build (see the 0.80.x -> 0.84.4 packaging rework).
+  # `pkgs.pi-coding-agent`. With this flake's overlays.modifications
+  # applied it is built from upstream's own flake (inputs.pi, bump with
+  # `nix flake update pi`); with plain nixpkgs it's the nixpkgs package.
   pi-pkg = pkgs.pi-coding-agent;
 
   # Claude Code support, baked into EVERY jail (host and devshells alike):

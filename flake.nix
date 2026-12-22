@@ -74,6 +74,18 @@
     # coding agent runs in), pinned like nixpkgs. See lib/jailed-pi.nix.
     jail-nix.url = "sourcehut:~alexdavid/jail.nix";
 
+    # Pi coding agent, built from upstream's own flake (nix/package.nix)
+    # instead of nixpkgs so it can be bumped independently:
+    #   nix flake update pi
+    # Swapped in for pkgs.pi-coding-agent by overlays.modifications.
+    # Both nixpkgs inputs follow ours (the darwin-x64 one is unused on
+    # linux) so no extra nixpkgs gets fetched/evaluated.
+    pi = {
+      url = "github:earendil-works/pi";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-darwin-x64.follows = "nixpkgs";
+    };
+
     # NOTE: the pi extensions (agentic-af, pi-claude-code) are NOT flake
     # inputs; they are fetched and built by pkgs.buildPiExtension from the
     # pinned revs in home/config/pi-extensions.nix. See lib/pi-extension.nix.

@@ -699,6 +699,29 @@
         "type": "github"
       }
     },
+    "pi": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixpkgs-darwin-x64": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797930830,
+        "narHash": "sha256-8zs75NdiYSxWx5cLl55lThg3KCRUrxZo/ASUKd61JLE=",
+        "owner": "earendil-works",
+        "repo": "pi",
+        "rev": "d9f5a45b395f596a66cda82b8e61e053978149e6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "earendil-works",
+        "repo": "pi",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "aspire-cli": "aspire-cli",
@@ -717,6 +740,7 @@
         "nixpkgs-master": "nixpkgs-master",
         "nixvim": "nixvim",
         "noctalia": "noctalia",
+        "pi": "pi",
         "sops-nix": "sops-nix",
         "steamworks-sdk": "steamworks-sdk",
         "zen-browser": "zen-browser"

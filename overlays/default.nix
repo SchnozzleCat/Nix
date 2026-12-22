@@ -16,6 +16,13 @@
     # });
     utillinux = prev.util-linux;
 
+    # Pi from its upstream flake (inputs.pi) rather than nixpkgs, so it can
+    # be updated separately with `nix flake update pi`. Built with our
+    # nixpkgs via upstream's nix/package.nix (same as its overlays.default,
+    # which names it `pi`); keeps the nixpkgs attr name so lib/jailed-pi.nix
+    # and everything else picks it up unchanged.
+    pi-coding-agent = final.callPackage "${inputs.pi}/nix/package.nix" {source = inputs.pi;};
+
     # virtualenv 21.14.12 imports `packaging` but nixpkgs doesn't list it as a
     # dependency -> ModuleNotFoundError when pre-commit (which hardcodes
     # virtualenv's store path) installs python hooks. Patch virtualenv only in
