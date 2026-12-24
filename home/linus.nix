@@ -335,6 +335,7 @@ in {
       # Misc
       lazyworktree
       obsidian
+      note # terminal notes TUI, pkgs/note
       crosspipe
       easyeffects
       vesktop

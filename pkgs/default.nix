@@ -20,6 +20,7 @@ in {
   };
   raspberrypifw-uart10 = pkgs.callPackage ./raspberrypifw-uart10 {};
   spine = pkgs.callPackage ./spine {};
+  note = pkgs.callPackage ./note {};
 
   # Lumiere diff viewer (inputs.lumiere, see flake.nix). Upstream enables
   # git2's `unstable-sha256`, which only exists in libgit2's *vendored*
