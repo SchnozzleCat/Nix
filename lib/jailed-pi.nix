@@ -109,6 +109,7 @@
 
     # vcs & task runners
     git
+    git-lfs
     jujutsu
     just
 
@@ -211,6 +212,18 @@
       (jail.combinators.unsafe-add-raw-args ''--setenv ${name} "''$${name}"'')
     ];
 
+  # What `git lfs install` would write. The jail can't see the host's git
+  # config, and without these filters git commits LFS-tracked files as plain
+  # blobs.
+  gitSystemConfig = pkgs.writeText "jail-gitconfig-system" (lib.generators.toGitINI {
+    filter.lfs = {
+      clean = "git-lfs clean -- %f";
+      smudge = "git-lfs smudge -- %f";
+      process = "git-lfs filter-process";
+      required = true;
+    };
+  });
+
   # Common sandbox options shared by every jailed pi invocation.
   #
   # jail.nix's `base` permission runs `bwrap --clearenv` and forwards only
@@ -222,6 +235,8 @@
     time-zone
     no-new-session
     mount-cwd
+
+    (set-env "GIT_CONFIG_SYSTEM" "${gitSystemConfig}")
 
     # Git worktrees (and launching from a repo subdirectory): the cwd's
     # `.git` is then just a pointer file to <main>/.git/worktrees/<name>,
