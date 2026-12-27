@@ -322,6 +322,26 @@
         "type": "github"
       }
     },
+    "material-mcp": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798381226,
+        "narHash": "sha256-sHVYg58aBSgLGlttk1KMWcJu31A8VI7NUiXgTqqnoFI=",
+        "owner": "SchnozzleCat",
+        "repo": "MaterialMCP",
+        "rev": "b9867e467675951e3a947830159442919c494f24",
+        "type": "github"
+      },
+      "original": {
+        "owner": "SchnozzleCat",
+        "repo": "MaterialMCP",
+        "type": "github"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -495,6 +515,7 @@
         "inkitty": "inkitty",
         "jail-nix": "jail-nix",
         "lumiere": "lumiere",
+        "material-mcp": "material-mcp",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_3",

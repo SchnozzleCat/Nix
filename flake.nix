@@ -98,6 +98,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Material Maker with a built-in MCP bridge, plus the MCP server for it
+    # (https://github.com/SchnozzleCat/MaterialMCP)
+    material-mcp = {
+      url = "github:SchnozzleCat/MaterialMCP";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     noctalia = {
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -136,7 +136,12 @@ in {
   home.file.".pi/agent/extensions/instance-report.ts".text =
     builtins.readFile ./config/pi/agent/extensions/instance-report.ts;
 
-  # Blockbench MCP for pi (pi's native MCP support reads the global
+  # MCP servers for pi.
+  #
+  # Material Maker: MaterialMCP (stdio) talks to the bridge inside the running
+  # Material Maker window; see the material_maker_2 bind in the jail below.
+  #
+  # Blockbench (pi's native MCP support reads the global
   # <agent-dir>/mcp.json). The jasonjgardner/blockbench-mcp-plugin runs the
   # MCP server (streamable HTTP) inside the Blockbench desktop app, so
   # there is nothing to package: just point at it. Load the plugin in
@@ -153,7 +158,10 @@ in {
     run mkdir -p "$HOME/.pi/agent"
     run rm -f "$HOME/.pi/agent/mcp.json"
     run install -m 644 ${pkgs.writeText "pi-mcp.json" (builtins.toJSON {
-      mcpServers.blockbench.url = "http://localhost:3000/bb-mcp";
+      mcpServers = {
+        blockbench.url = "http://localhost:3000/bb-mcp";
+        material-maker.command = "MaterialMCP";
+      };
     })} "$HOME/.pi/agent/mcp.json"
   '';
 
@@ -211,6 +219,8 @@ in {
             # lumiere CLI for the /lumiere extension (home/config/pi-extensions.nix)
             # and its `lumiere thread reply` / lumiere_reply tool.
             pkgs.lumiere
+            # MCP server for Material Maker (piMcpConfig above)
+            pkgs.material-mcp
             # The configured nixvim (plugins, keymaps, LSPs) so pi's
             # external-editor key (Ctrl+G) opens the prompt in it.
             config.programs.nixvim.build.package
@@ -251,6 +261,17 @@ in {
                 --dir "$HOME/.local"
                 --dir "$HOME/.local/state"
                 --bind "$HOME/.local/state/lumiere" "$HOME/.local/state/lumiere"
+              )
+            '')
+            # MaterialMCP reads the bridge's port and token from
+            # mcp_bridge.json in Material Maker's user folder. Bind the
+            # directory, as the file is recreated on every start.
+            (add-runtime ''
+              mkdir -p "$HOME/.local/share/material_maker_2"
+              RUNTIME_ARGS+=(
+                --dir "$HOME/.local"
+                --dir "$HOME/.local/share"
+                --ro-bind "$HOME/.local/share/material_maker_2" "$HOME/.local/share/material_maker_2"
               )
             '')
           ])
@@ -327,6 +348,7 @@ in {
       thunar
       sone
       material-maker
+      material-mcp
       kubectl
       fswatch
       lmstudio
