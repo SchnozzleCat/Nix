@@ -289,7 +289,7 @@ in {
       # Web
       qbittorrent
       yt-dlp
-      jetbrains-toolbox
+      # jetbrains-toolbox
       jellyfin-desktop
 
       rimsort
