@@ -376,21 +376,69 @@ in
     # signingKey, the jail gets a SIGN-ONLY view of the host gpg-agent; see
     # gitJailOptions below.
     gitIdentity ? null,
-    # DANGEROUS, off by default: bind the host's *rootful* podman socket
-    # into the jail (plus the podman/docker CLIs). Anyone who can talk to it
-    # can start a privileged container mounting the host's /, i.e. this
-    # gives the agent root on the host and voids the sandbox. Only enable it
-    # for projects where you trust everything the agent reads.
+    # `pass` entry holding the GitHub token for `gh` inside the jail (as
+    # GH_TOKEN), e.g. "github-agent". null = gh is unauthenticated. The agent
+    # can read the token, so what it can access is decided entirely by the
+    # token's own scopes: use a dedicated fine-grained PAT, never the host's
+    # `github` entry.
+    githubTokenPass ? null,
+    # Give the jail a host podman socket (plus the podman/docker CLIs):
+    #   false      - no socket
+    #   "isolated" - rootless podman running as the dedicated `agent-podman`
+    #                user (see nixos/configuration.nix). Containers can't read
+    #                your $HOME or reach the rootful socket; they do share the
+    #                host kernel. Bind-mounting project files won't work.
+    #   true       - DANGEROUS: the *rootful* socket. A privileged container
+    #                can mount the host's /, i.e. the agent gets root on the
+    #                host and the sandbox is void.
     hostPodmanSocket ? false,
   }: let
-    # The real socket, not the /run/docker.sock symlink (it would dangle in
-    # the jail). try-rw-bind tolerates the socket being absent.
-    podmanJailOptions = lib.optionals hostPodmanSocket (with jail.combinators; [
-      (try-rw-bind "/run/podman/podman.sock" "/run/podman/podman.sock")
-      (set-env "DOCKER_HOST" "unix:///run/podman/podman.sock")
-      (set-env "CONTAINER_HOST" "unix:///run/podman/podman.sock")
-      (add-pkg-deps [pkgs.podman pkgs.docker-client])
-    ]);
+    podmanJailOptions =
+      if hostPodmanSocket == false
+      then []
+      else
+        (with jail.combinators; [(add-pkg-deps [pkgs.podman pkgs.docker-client])])
+        ++ (
+          if hostPodmanSocket == "isolated"
+          then
+            # Bind the directory, not the socket, so a restarted socket unit
+            # stays reachable. Testcontainers' Ryuk container mounts the
+            # socket by HOST path, defaulting to /var/run/docker.sock (the
+            # rootful one, which agent-podman can't open), hence the override.
+            with jail.combinators; [
+              (add-runtime ''
+                AGENT_PODMAN_SOCK=/run/agent-podman/podman.sock
+                if [ -S "$AGENT_PODMAN_SOCK" ] && [ -w "$AGENT_PODMAN_SOCK" ]; then
+                  RUNTIME_ARGS+=(
+                    --ro-bind /run/agent-podman /run/agent-podman
+                    --setenv DOCKER_HOST "unix://$AGENT_PODMAN_SOCK"
+                    --setenv CONTAINER_HOST "unix://$AGENT_PODMAN_SOCK"
+                    --setenv TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE "$AGENT_PODMAN_SOCK"
+                  )
+                else
+                  echo "${name}: can't access $AGENT_PODMAN_SOCK; containers won't work in the jail (rebuilt NixOS and rebooted?)" >&2
+                fi
+              '')
+            ]
+          else if hostPodmanSocket == true
+          then
+            # The real socket, not the /run/docker.sock symlink (it would
+            # dangle in the jail). try-rw-bind tolerates it being absent.
+            with jail.combinators; [
+              (try-rw-bind "/run/podman/podman.sock" "/run/podman/podman.sock")
+              (set-env "DOCKER_HOST" "unix:///run/podman/podman.sock")
+              (set-env "CONTAINER_HOST" "unix:///run/podman/podman.sock")
+            ]
+          else throw "makeJailedPi: hostPodmanSocket must be false, true or \"isolated\""
+        );
+    githubJailOptions = lib.optionals (githubTokenPass != null) [
+      (pass-env "GH_TOKEN" githubTokenPass)
+      (jail.combinators.add-runtime ''
+        if [ -z "$GH_TOKEN" ]; then
+          echo "${name}: no GitHub token at pass entry '${githubTokenPass}'; gh will be unauthenticated in the jail" >&2
+        fi
+      '')
+    ];
     extArgs =
       pkgs.lib.concatMapStringsSep " "
       (p: "-e ${p}")
@@ -636,6 +684,7 @@ in
     jail name program (with jail.combinators; (
       commonJailOptions
       ++ gitJailOptions
+      ++ githubJailOptions
       ++ nugetJailOptions
       ++ podmanJailOptions
       ++ extraCombinators

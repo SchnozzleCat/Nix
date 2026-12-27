@@ -149,6 +149,18 @@
     "a+ /home/linus/Mounts/vm - - - - d:u:qemu-libvirtd:rwx"
   ];
 
+  # Run agent-podman's user manager (see configuration.nix) with an OOM score
+  # of 0 instead of 100; unprivileged, it can't lower the score for its
+  # services itself. The instance name needs the UID, so pin the one this host
+  # already allocated.
+  users.users.agent-podman.uid = 987;
+  systemd.services."user@987" = {
+    overrideStrategy = "asDropin";
+    # This drop-in shadows NixOS' own one for user@, so repeat its setting.
+    restartIfChanged = false;
+    serviceConfig.OOMScoreAdjust = 0;
+  };
+
   # Printers
   services.printing = {
     enable = true;

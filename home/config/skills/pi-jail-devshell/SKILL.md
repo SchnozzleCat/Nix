@@ -170,12 +170,21 @@ there, the jail's `PATH` will not contain it.
    skills bundle (`~/.agents/skills`, built from
    `~/.nixos/home/config/skills` by home-manager) is read-only inside the
    jail via an `agentSkills` ro-bind from `lib/jailed-pi.nix`.
-4. The jail forwards network access, but NOT the host podman/docker
-   socket. `hostPodmanSocket = true` adds it (plus the CLIs and
-   `DOCKER_HOST`), but the socket is rootful, so it gives the agent root on
-   the host. Only set it when the user explicitly asks for it.
-5. The closure cost is real: language SDKs can add hundreds of MB. Only
+4. The jail forwards network access, but by default NOT a podman/docker
+   socket. `hostPodmanSocket = "isolated"` adds rootless podman running as
+   the dedicated `agent-podman` user (plus the CLIs, `DOCKER_HOST` and the
+   Testcontainers socket override). It needs the `agent-podman` setup from
+   `~/.nixos/nixos/configuration.nix` on the host. Containers can't read
+   the user's `$HOME`, so copy project files into containers instead of
+   bind-mounting them. `hostPodmanSocket = true` adds the rootful socket,
+   which gives the agent root on the host; only set it when the user
+   explicitly asks for it.
+5. `gh` in the jail is unauthenticated unless `githubTokenPass` names a
+   `pass` entry (e.g. `"github-agent"`) holding a token for the agent. Use a
+   fine-grained PAT limited to the repos the project needs; the entry can
+   differ per project. Never point it at the user's own `github` entry.
+6. The closure cost is real: language SDKs can add hundreds of MB. Only
    give the jail what this project actually needs.
-6. Prefer `outputs.lib.makeJailedPi pkgs {...}` in external flakes over
+7. Prefer `outputs.lib.makeJailedPi pkgs {...}` in external flakes over
    depending on node/npm installs, since those would vanish as soon as
    the jail restarts.

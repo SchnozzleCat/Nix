@@ -183,6 +183,11 @@ in {
       # state persists via the ~/.claude rw-bind in lib/jailed-pi.nix).
       (pkgs.makeJailedPi {
         agentSkills = agent-skills;
+        # Containers (Testcontainers) via the unprivileged agent-podman user.
+        hostPodmanSocket = "isolated";
+        # Separate fine-grained PAT for the agent's `gh`; the host's own `gh`
+        # (home/terminal.nix) keeps using the `github` pass entry.
+        githubTokenPass = "github-agent";
         # Same identity as programs.git below; signing goes through a
         # sign-only gpg-agent proxy (see gitJailOptions in lib/jailed-pi.nix).
         gitIdentity = {

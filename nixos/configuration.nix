@@ -127,6 +127,52 @@ in {
     dockerSocket.enable = true;
   };
 
+  # Podman for jailed agents (hostPodmanSocket = "isolated" in
+  # lib/jailed-pi.nix), e.g. to run Testcontainers. Runs rootless as its own
+  # unprivileged user, so containers can't read /home/linus or open the
+  # rootful socket. Never add this user to `podman` or `wheel`.
+  users.groups.agent-podman = {};
+  users.users.agent-podman = {
+    isSystemUser = true;
+    group = "agent-podman";
+    home = "/var/lib/agent-podman";
+    createHome = true;
+    autoSubUidGidRange = true;
+    # Start its user manager (and thus the socket below) at boot.
+    linger = true;
+  };
+  # Members of the agent-podman group (linus) may connect to the socket.
+  systemd.tmpfiles.rules = ["d /run/agent-podman 0750 agent-podman agent-podman -"];
+  systemd.user.sockets.agent-podman = {
+    description = "Podman API socket for jailed agents";
+    wantedBy = ["sockets.target"];
+    unitConfig.ConditionUser = "agent-podman";
+    socketConfig = {
+      ListenStream = "/run/agent-podman/podman.sock";
+      SocketMode = "0660";
+    };
+  };
+  systemd.user.services.agent-podman = {
+    description = "Podman API service for jailed agents";
+    requires = ["agent-podman.socket"];
+    after = ["agent-podman.socket"];
+    unitConfig.ConditionUser = "agent-podman";
+    # Setuid newuidmap/newgidmap.
+    path = ["/run/wrappers"];
+    environment = config.networking.proxy.envVars;
+    # Same settings as podman's upstream podman.service.
+    serviceConfig = {
+      Type = "exec";
+      KillMode = "process";
+      Delegate = true;
+      # Containers can't go below the service's score (default 200), which
+      # breaks tests that set their own. Only takes effect where the user
+      # manager is lowered too, see user@ in schnozzlecat.nix.
+      OOMScoreAdjust = 0;
+      ExecStart = "${lib.getExe config.virtualisation.podman.package} system service";
+    };
+  };
+
   virtualisation.containerd = {
     enable = true;
   };
@@ -336,6 +382,7 @@ in {
         "networkmanager"
         "audio"
         "podman"
+        "agent-podman" # socket access only, see users.users.agent-podman
         "corectrl"
         "libvirtd"
         "tss"
