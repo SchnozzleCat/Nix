@@ -514,11 +514,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797930830,
-        "narHash": "sha256-8zs75NdiYSxWx5cLl55lThg3KCRUrxZo/ASUKd61JLE=",
+        "lastModified": 1798592438,
+        "narHash": "sha256-lEOkzJf4NPu794AWVVuazbzwaOI/Ax/U1+gbUbY8Abg=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "d9f5a45b395f596a66cda82b8e61e053978149e6",
+        "rev": "6549fef836a13f6e9e8a073761c809616e5dd19a",
         "type": "github"
       },
       "original": {
