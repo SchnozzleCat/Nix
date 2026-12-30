@@ -10,7 +10,7 @@
  * green = done, yellow = working, red = waiting for input.
  *
  * ~/.cache is used rather than ~/.local/state on purpose: the bwrap jail
- * (lib/jailed-pi.nix) bind-mounts ~/.cache (and ~/.pi) read-write while the
+ * (lib/jailed-pi.nix) bind-mounts this dir (and ~/.pi) read-write while the
  * jail's ~/.local is an ephemeral tmpfs, so a jailed pi's reports would
  * otherwise be invisible to the host.
  *

@@ -286,7 +286,7 @@ in {
                   --dir "$HOME/.local/share"
                   --bind-try "$HOME/.local/share/godot" "$HOME/.local/share/godot"
                   --bind-try "$HOME/.config/godot" "$HOME/.config/godot"
-                  # (~/.cache/godot needs no bind: ~/.cache is already bound
+                  # (~/.cache/godot needs no bind: the jails' ~/.cache is bound
                   # read-write by commonJailOptions.)
                 )
               '')

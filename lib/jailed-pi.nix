@@ -311,7 +311,13 @@
     # Let pi remember settings, sessions, installed extensions/skills, and
     # npm/git caches between runs.
     (readwrite (noescape "~/.pi"))
-    (readwrite (noescape "~/.cache"))
+    # The jails have a cache of their own (~/.cache/pi-jail on the host): the
+    # host runs code from its cache (pre-commit hooks, fish completions, ...),
+    # so sharing it would be a way out. Only the instance reports read by the
+    # Noctalia widget go to the host's (instance-report.ts).
+    (add-runtime ''mkdir -p "$HOME/.cache/pi-jail" "$HOME/.cache/pi-instances"'')
+    (rw-bind (noescape "~/.cache/pi-jail") (noescape "~/.cache"))
+    (readwrite (noescape "~/.cache/pi-instances"))
 
     # Claude Code state (login credentials, settings, project list). The
     # pi-claude-code extension spawns the real `claude` CLI, which

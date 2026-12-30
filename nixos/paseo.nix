@@ -48,15 +48,15 @@
 
   # Paseo launches pi in $HOME to list models, and when resuming a session
   # whose folder is gone. The jail binds the cwd read-write, so use an empty
-  # directory instead.
+  # directory instead. (Not in ~/.cache, which the jail replaces.)
   paseo-pi = pkgs.writeShellApplication {
     name = "paseo-pi";
     text = ''
       dir="''${PWD%/}" # empty for /
       case "$HOME/" in
         "$dir"/*)
-          mkdir -p "$HOME/.cache/paseo-pi/empty"
-          cd "$HOME/.cache/paseo-pi/empty"
+          mkdir -p /tmp/paseo-empty
+          cd /tmp/paseo-empty
           ;;
       esac
       # The jailed pi from home-manager (home/linus.nix), via the service PATH.
@@ -77,7 +77,7 @@
       run="$RUNTIME_DIRECTORY" # /run/paseo, private to linus
       args=()
 
-      mkdir -p "$HOME/.pi" "$HOME/.claude" "$HOME/.cache"
+      mkdir -p "$HOME/.pi" "$HOME/.claude" "$HOME/.cache/pi-jail" "$HOME/.cache/pi-instances"
 
       # The home-manager profile (pi etc.), resolved now: restart the service
       # to pick up a new home-manager generation.
@@ -173,7 +173,8 @@
         --bind "$HOME/.pi" "$HOME/.pi" \
         --bind "$HOME/.claude" "$HOME/.claude" \
         --bind-try "$HOME/.claude.json" "$HOME/.claude.json" \
-        --bind "$HOME/.cache" "$HOME/.cache" \
+        --bind "$HOME/.cache/pi-jail" "$HOME/.cache/pi-jail" \
+        --bind "$HOME/.cache/pi-instances" "$HOME/.cache/pi-instances" \
         --bind-try "$HOME/.local/share/godot" "$HOME/.local/share/godot" \
         --bind-try "$HOME/.config/godot" "$HOME/.config/godot" \
         --ro-bind ${gitConfig} "$HOME/.config/git/config" \

@@ -165,7 +165,8 @@ there, the jail's `PATH` will not contain it.
 2. No build hooks: nobody runs `envSetupHooks`/`buildInputs` patchPhase
    inside the jail. Paths, rpath, and `PKG_CONFIG_PATH` are your job.
 3. `~/.pi` and `~/.cache` are bound read-write, so pi settings, sessions,
-   skills, extensions and npm/git caches persist across jail runs.
+   skills, extensions and npm/git caches persist across jail runs. The jails'
+   `~/.cache` is `~/.cache/pi-jail` on the host, not the host's own cache.
    Anything else in `$HOME` is ephemeral (tmpfs). The declarative agent
    skills bundle (`~/.agents/skills`, built from
    `~/.nixos/home/config/skills` by home-manager) is read-only inside the

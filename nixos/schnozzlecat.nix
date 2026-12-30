@@ -206,6 +206,11 @@
 
   services.caddy = {
     enable = true;
+    # No admin API (localhost:2019): it has no authentication, and the pi jails
+    # share the host network, so agents could change the config and get at the
+    # Cloudflare token. Reloading needs the API, so restart on changes instead.
+    globalConfig = "admin off";
+    enableReload = false;
     package = pkgs.caddy.withPlugins {
       # Cloudflare DNS provider for DNS-01 issuance. The hash covers the
       # vendored dependency graph of THIS caddy version + this plugin

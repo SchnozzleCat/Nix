@@ -63,6 +63,9 @@ in {
 
   services.caddy = {
     enable = true;
+    # No unauthenticated admin API, see nixos/schnozzlecat.nix.
+    globalConfig = "admin off";
+    enableReload = false;
     package = pkgs.caddy.withPlugins {
       # Same plugin/hash as nixos/schnozzlecat.nix. If the build reports a
       # hash mismatch, replace with the reported 'got:' value.
