@@ -196,11 +196,20 @@
   # inherits $GNUPGHOME / $PASSWORD_STORE_DIR (or their defaults) from the
   # invoking shell, exactly like an interactive `pass` call. `|| true`
   # keeps the wrapper alive under `set -e` when a key is absent.
+  #
+  # /run/secrets/pi-<pass entry> (sops, see nixos/configuration.nix) is used
+  # instead of `pass` where it exists: no YubiKey touch per launch, and it
+  # works in Paseo (nixos/paseo.nix), which can't access the store.
   pass-env = name: passPath:
     jail.combinators.compose [
       (jail.combinators.add-runtime ''
         # shellcheck disable=SC2034  # consumed below via unsafe-add-raw-args --setenv
-        ${name}="$( ${pkgs.pass}/bin/pass ${passPath} 2>/dev/null )" || true
+        if [ -r /run/secrets/pi-${passPath} ]; then
+          ${name}="$(</run/secrets/pi-${passPath})"
+        else
+          # shellcheck disable=SC2034
+          ${name}="$( ${pkgs.pass}/bin/pass ${passPath} 2>/dev/null )" || true
+        fi
       '')
       # `${name}` interpolates at build time to the variable name, and
       # `''$` is the Nix indented-string escape for a literal `$` (a bare
@@ -271,8 +280,10 @@
       done
     '')
 
-    # Credentials resolved from the host pass store at invocation time.
-    (pass-env "OPENCODE_API_KEY" "opencode-api-key")
+    # Credentials resolved on the host at invocation time (sops or pass).
+    # OpenCode is unused for now. To bring it back, uncomment this and add
+    # "opencode-api-key" to piSecrets in nixos/configuration.nix.
+    # (pass-env "OPENCODE_API_KEY" "opencode-api-key")
     (pass-env "BRAVE_SEARCH_API_KEY" "brave-search-api-key")
 
     # Forward optional proxy vars if the host exports them (no-op if unset).
@@ -463,7 +474,7 @@ in
       (pass-env "GH_TOKEN" githubTokenPass)
       (jail.combinators.add-runtime ''
         if [ -z "$GH_TOKEN" ]; then
-          echo "${name}: no GitHub token at pass entry '${githubTokenPass}'; gh will be unauthenticated in the jail" >&2
+          echo "${name}: no GitHub token in /run/secrets/pi-${githubTokenPass} or pass entry '${githubTokenPass}'; gh will be unauthenticated in the jail" >&2
         fi
       '')
     ];
