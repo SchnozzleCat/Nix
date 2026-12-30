@@ -77,6 +77,13 @@
       inputs.nixpkgs-darwin-x64.follows = "nixpkgs";
     };
 
+    # Paseo, daemon + web UI for running pi sessions remotely (see
+    # nixos/paseo.nix). Pinned to a release; bump the tag to update.
+    paseo = {
+      url = "github:getpaseo/paseo/v0.23.2";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # NOTE: the pi extensions (agentic-af, pi-claude-code) are NOT flake
     # inputs; they are fetched and built by pkgs.buildPiExtension from the
     # pinned revs in home/config/pi-extensions.nix. See lib/pi-extension.nix.

@@ -258,6 +258,19 @@
       fi
     '')
 
+    # Paseo (nixos/paseo.nix) passes pi an extension, and sometimes a session
+    # copy, as files in the host's /tmp, which the jail's own /tmp hides. Bind
+    # just the ones named in the arguments; pi appends to the session copy.
+    (add-runtime ''
+      for arg in "$@"; do
+        [ -f "$arg" ] || continue
+        case "$arg" in
+          /tmp/paseo-pi-session-*/*) RUNTIME_ARGS+=(--bind "$arg" "$arg") ;;
+          /tmp/paseo-pi-*/*) RUNTIME_ARGS+=(--ro-bind "$arg" "$arg") ;;
+        esac
+      done
+    '')
+
     # Credentials resolved from the host pass store at invocation time.
     (pass-env "OPENCODE_API_KEY" "opencode-api-key")
     (pass-env "BRAVE_SEARCH_API_KEY" "brave-search-api-key")
