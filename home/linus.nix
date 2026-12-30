@@ -221,6 +221,8 @@ in {
             pkgs.lumiere
             # MCP server for Material Maker (piMcpConfig above)
             pkgs.material-mcp
+            # GUI programs + screenshots without the real desktop
+            pkgs.virtual-display
             # The configured nixvim (plugins, keymaps, LSPs) so pi's
             # external-editor key (Ctrl+G) opens the prompt in it.
             config.programs.nixvim.build.package

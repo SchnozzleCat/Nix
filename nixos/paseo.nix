@@ -144,6 +144,12 @@
         [ -r "$secret" ] && args+=(--ro-bind "$(readlink -f "$secret")" "$secret")
       done
 
+      # GPU rendering (e.g. Godot via pkgs/virtual-display). Only the render
+      # nodes: card* could control the displays.
+      for node in /dev/dri/renderD*; do
+        [ -e "$node" ] && args+=(--dev-bind "$node" "$node")
+      done
+
       # XDG_RUNTIME_DIR: the daemon puts the socket for the `paseo` CLI there.
       # Bound at the same path so the CLI also works from the host.
       exec ${lib.getExe pkgs.bubblewrap} \
@@ -156,6 +162,8 @@
         --ro-bind ${pkgs.bash}/bin/sh /bin/sh \
         --ro-bind ${pkgs.coreutils}/bin/env /usr/bin/env \
         --ro-bind "$(readlink -f /run/current-system)" /run/current-system \
+        --ro-bind-try /sys/dev /sys/dev \
+        --ro-bind-try /sys/devices /sys/devices \
         --ro-bind-try /run/systemd/resolve /run/systemd/resolve \
         --ro-bind-try /run/agent-podman /run/agent-podman \
         --bind "$run" "$run" \
