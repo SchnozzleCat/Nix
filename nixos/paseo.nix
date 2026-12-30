@@ -23,9 +23,8 @@
     "/home/linus/Worktrees"
   ];
 
-  # pi's keys, see nixos/configuration.nix. (linus can't list /run/secrets, so
-  # the sandbox needs the names.)
-  piSecrets = ["pi-github-agent" "pi-brave-search-api-key"];
+  # (linus can't list /run/secrets, so the sandbox needs the names.)
+  piSecrets = import ../lib/pi-secrets.nix;
 
   # Same identity as programs.git in home/linus.nix.
   signingKey = "537BFDDE066D4D00E6B15D9021FB9DA799F87226";

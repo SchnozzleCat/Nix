@@ -221,6 +221,42 @@
       (jail.combinators.unsafe-add-raw-args ''--setenv ${name} "''$${name}"'')
     ];
 
+  # `pass` inside the jail, for .envrc files: reads /run/secrets/pi-<entry>
+  # (`/` in the entry becomes `-`), see lib/pi-secrets.nix. The real store
+  # stays out of reach.
+  jailPass = pkgs.writeShellApplication {
+    name = "pass";
+    text = ''
+      entry=""
+      for arg in "$@"; do
+        case "$arg" in
+          show | -*) ;;
+          *) entry="$arg" ;;
+        esac
+      done
+      key="pi-''${entry//\//-}"
+      if [ -z "$entry" ] || [ ! -r "/run/secrets/$key" ]; then
+        echo "pass: '$entry' is not available in the pi jail (add $key to secrets.yaml)" >&2
+        exit 1
+      fi
+      printf '%s\n' "$(<"/run/secrets/$key")"
+    '';
+  };
+
+  # direnv for the jail. No `direnv allow` needed: .envrc can't do anything
+  # in there that the agent couldn't. There is no nix, so devshells are
+  # skipped and only the rest of the .envrc applies.
+  jailDirenvConfig = pkgs.linkFarm "jail-direnv-config" {
+    "direnv.toml" = pkgs.writeText "direnv.toml" ''
+      [whitelist]
+      prefix = ["/"]
+    '';
+    "direnvrc" = pkgs.writeText "direnvrc" ''
+      use_flake() { log_status "no nix in the pi jail, skipping: use flake $*"; }
+      use_nix() { log_status "no nix in the pi jail, skipping: use nix $*"; }
+    '';
+  };
+
   # What `git lfs install` would write. The jail can't see the host's git
   # config, and without these filters git commits LFS-tracked files as plain
   # blobs.
@@ -282,9 +318,18 @@
 
     # Credentials resolved on the host at invocation time (sops or pass).
     # OpenCode is unused for now. To bring it back, uncomment this and add
-    # "opencode-api-key" to piSecrets in nixos/configuration.nix.
+    # pi-opencode-api-key to secrets.yaml.
     # (pass-env "OPENCODE_API_KEY" "opencode-api-key")
     (pass-env "BRAVE_SEARCH_API_KEY" "brave-search-api-key")
+
+    # Keys for `pass` in the jail (jailPass).
+    (add-runtime ''
+      for key in ${lib.escapeShellArgs (import ./pi-secrets.nix)}; do
+        if [ -r "/run/secrets/$key" ]; then
+          RUNTIME_ARGS+=(--ro-bind "$(readlink -f "/run/secrets/$key")" "/run/secrets/$key")
+        fi
+      done
+    '')
 
     # Forward optional proxy vars if the host exports them (no-op if unset).
     (try-fwd-env "HTTPS_PROXY")
@@ -498,7 +543,20 @@ in
           # Keep pi itself in the wrapper's closure even if a future
           # change stops interpolating the path into `text`.
           runtimeInputs = [pi-pkg];
-          text = ''exec ${pkgs.lib.getExe pi-pkg} ${extArgs} "$@"'';
+          # Load the project's .envrc first. stdin is pi's (RPC mode), hence
+          # /dev/null; a broken .envrc must not keep pi from starting.
+          text = ''
+            if [ -f .envrc ]; then
+              export DIRENV_CONFIG=${jailDirenvConfig}
+              if direnv_env="$(timeout 30 ${pkgs.lib.getExe pkgs.direnv} export bash </dev/null)"; then
+                eval "$direnv_env"
+              else
+                echo "${name}: loading .envrc failed, continuing without it" >&2
+              fi
+              unset direnv_env
+            fi
+            exec ${pkgs.lib.getExe pi-pkg} ${extArgs} "$@"
+          '';
         };
 
     # Bundle containing ONLY the NuGet artifacts of the packages passed via
@@ -735,6 +793,7 @@ in
       ++ extraCombinators
       ++ [
         (add-pkg-deps commonPkgs)
+        (add-pkg-deps [jailPass])
         (add-pkg-deps extraPkgs)
       ]
       ++ agentSkillsJailOptions

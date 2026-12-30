@@ -162,6 +162,8 @@ there, the jail's `PATH` will not contain it.
    (e.g. `DOTNET_ROOT`, `PKG_CONFIG_PATH`, `SSL_CERT_FILE`, `DOCKER_HOST`)
    must be injected via `set-env` combinators in
    `extraCombinators`; PATH comes only from the closure's packages.
+   A `.envrc` in the start directory is loaded too: `pass NAME` there reads
+   `pi-NAME` from `~/.nixos/secrets.yaml`, `use flake`/`use nix` are skipped.
 2. No build hooks: nobody runs `envSetupHooks`/`buildInputs` patchPhase
    inside the jail. Paths, rpath, and `PKG_CONFIG_PATH` are your job.
 3. `~/.pi` and `~/.cache` are bound read-write, so pi settings, sessions,

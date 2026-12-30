@@ -38,13 +38,10 @@ in {
     defaultSopsFile = ../secrets.yaml;
     age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 
-    # Keys for the jailed pi, read by its launcher instead of `pass` (pass-env
-    # in lib/jailed-pi.nix). Named pi-<pass entry>. Anything running as linus
-    # can read these, so use limited, revocable keys.
-    secrets = let
-      piSecrets = ["github-agent" "brave-search-api-key"];
-    in
-      lib.genAttrs (map (name: "pi-${name}") piSecrets) (_: {owner = "linus";});
+    # Keys for the jailed pi, used instead of `pass` (lib/jailed-pi.nix): all
+    # pi-<pass entry> keys in secrets.yaml. Anything running as linus can read
+    # these, so use limited, revocable keys.
+    secrets = lib.genAttrs (import ../lib/pi-secrets.nix) (_: {owner = "linus";});
   };
 
   # Boot
