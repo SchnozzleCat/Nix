@@ -61,10 +61,10 @@
   # (they only pass pkgs/lib/jail-nix).
   claudeCodeExtension = (pkgs.callPackage ./pi-extension.nix {}).buildPiExtension {
     name = "earendil-works/pi-claude-code";
-    version = "d5b5e04c314d3452d357174d16d10dda34daa2d2"; # main, 2026-11-05
+    version = "53f46bb5f05ac97c01f077b5bc7b6bb765ce415f"; # main, 2026-12-22
     # Drop PR #23 (CLAUDE_CODE_ENTRYPOINT=pi-agent): see the patch header.
     patches = [../home/config/patches/pi-claude-code-drop-entrypoint.patch];
-    hash = "sha256-86zfGr9YoM+I/PmWHDJb8AbcxhYC1m8aOeghJjvN414=";
+    hash = "sha256-a7D5xoe3qR78z4gm9hH2hTcVgMLyNrABTYtef21W4+k=";
   };
 
   # Common packages available to the jailed pi agent.
