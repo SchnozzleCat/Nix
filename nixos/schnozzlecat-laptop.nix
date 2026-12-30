@@ -144,6 +144,10 @@ in {
     ];
   };
 
+  # Lets the desktop copy unsigned builds here as linus (transfer-laptop in
+  # home/terminal.nix). Equivalent to root, so not set on the desktop.
+  nix.settings.trusted-users = ["linus"];
+
   networking.wireguard.interfaces = {
     wg0 = {
       ips = ["10.0.0.2/24"];

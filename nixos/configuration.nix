@@ -124,8 +124,11 @@ in {
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
-    dockerSocket.enable = true;
   };
+  # No rootful API socket: access to it is equivalent to root. Docker tools use
+  # linus' own rootless socket instead.
+  systemd.sockets.podman.enable = false;
+  environment.variables.DOCKER_HOST = "unix:///run/user/1000/podman/podman.sock";
 
   # Podman for jailed agents (hostPodmanSocket = "isolated" in
   # lib/jailed-pi.nix), e.g. to run Testcontainers. Runs rootless as its own
@@ -381,10 +384,8 @@ in {
         "wheel"
         "networkmanager"
         "audio"
-        "podman"
         "agent-podman" # socket access only, see users.users.agent-podman
         "corectrl"
-        "libvirtd"
         "tss"
         "storage"
         "i2c"
@@ -486,7 +487,6 @@ in {
       flake-registry = "";
       # Workaround for https://github.com/NixOS/nix/issues/9574
       nix-path = config.nix.nixPath;
-      trusted-users = ["linus"];
     };
     # Opinionated: disable channels
     channel.enable = false;

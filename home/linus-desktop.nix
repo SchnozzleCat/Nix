@@ -77,8 +77,8 @@
       '';
     })
     (writeShellScriptBin "toggle-vm" ''
-      nets=$(virsh --connect qemu:///system net-list | grep default)
-      running=$(virsh --connect qemu:///system list --all | grep running)
+      nets=$(virsh --readonly --connect qemu:///system net-list | grep default)
+      running=$(virsh --readonly --connect qemu:///system list --all | grep running)
       if [[ -z "$nets" ]]; then
         echo "Starting network..."
         virsh --connect qemu:///system net-start default

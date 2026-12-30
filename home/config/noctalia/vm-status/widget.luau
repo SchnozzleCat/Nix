@@ -19,7 +19,8 @@ end
 
 function update()
   noctalia.setUpdateInterval(5000)
-  noctalia.runAsync({ "virsh", "--connect", "qemu:///system", "domstate", VM }, function(res)
+  -- Read-only: a full connection would ask for a password on every poll.
+  noctalia.runAsync({ "virsh", "--readonly", "--connect", "qemu:///system", "domstate", VM }, function(res)
     if res.exitCode == 0 then
       render(noctalia.string.trim(res.stdout))
     else
