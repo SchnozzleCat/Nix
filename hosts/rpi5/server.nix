@@ -202,7 +202,7 @@
       '';
       peers = [
         {
-          publicKey = "Bsd/uDa5T6AZbdwUYjDJkI2YQdph/Mj5f0t8cnyJdxo=";
+          publicKey = "b66nRLpxtpKjTdQ+tw2pRvMqso/bMUaOp6boLvYydGs=";
           allowedIPs = ["10.0.0.2/32"];
         }
       ];

@@ -8,7 +8,7 @@
 keys:
   - &yubikey-home age1yubikey1q0fazv8seg47yxz4g4e2npmk7uvaa0dphxtkt65z68kk6u8gsllgyrh0wkz
   - &yubikey-remote age1yubikey1q2njznzjly49c2gd63jylgadufa3jz8kqxdayw93mld6l5tr4vgqje7jfzg
-  - &desktop age19572naqqxlk2k4u3mdwry753845dg2m22yj2wmcfsmyyr402795spz8tg8
+  - &desktop age13myp483zmmw7exwrfvgmjnu6lgufqh556wusezfpacpj6p5pry6q3jfn66
   - &rpi5 age1c75hvpdsndqjutc90las3nr6z4numapmytnegmyneu8qlh04wggqsmuuqk
   - &laptop age1dtyyhw5lwrz4ca6x4q5lkwxpnsugm5wjrxus8njhj6277c0qta4qlpfmxs
 

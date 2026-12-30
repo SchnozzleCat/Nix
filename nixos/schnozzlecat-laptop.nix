@@ -156,7 +156,7 @@ in {
 
       peers = [
         {
-          publicKey = "sfZOYpc0A6IagxOV1f6WlzwCrGN/VSXSNT6Jsb7DlQE=";
+          publicKey = "PhTdnmpv+yVE2A9W1l+g/+sLnTSCaI7L6W7M2cnSYiE=";
           allowedIPs = ["192.168.200.0/24"];
           endpoint = "trace.schnozzlecat.xyz:51111";
           persistentKeepalive = 25;
