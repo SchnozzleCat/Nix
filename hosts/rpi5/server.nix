@@ -194,16 +194,24 @@
         ${pkgs.iptables}/bin/iptables -A FORWARD -i wg0 -j ACCEPT
         ${pkgs.iptables}/bin/iptables -A FORWARD -o wg0 -j ACCEPT
         ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s 10.0.0.0/24 -o end0 -j MASQUERADE
+        ${pkgs.iptables}/bin/iptables -t nat -A POSTROUTING -s 10.2.0.2/32 -o end0 -j MASQUERADE
       '';
       postShutdown = ''
         ${pkgs.iptables}/bin/iptables -D FORWARD -i wg0 -j ACCEPT
         ${pkgs.iptables}/bin/iptables -D FORWARD -o wg0 -j ACCEPT
         ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s 10.0.0.0/24 -o end0 -j MASQUERADE
+        ${pkgs.iptables}/bin/iptables -t nat -D POSTROUTING -s 10.2.0.2/32 -o end0 -j MASQUERADE
       '';
       peers = [
         {
           publicKey = "b66nRLpxtpKjTdQ+tw2pRvMqso/bMUaOp6boLvYydGs=";
           allowedIPs = ["10.0.0.2/32"];
+        }
+        {
+          # Phone, combined Proton VPN + home tunnel. Key and address are the
+          # ones from the Proton config. Restricted by phone-guard below.
+          publicKey = "9qKZscBtOKnT7eSPSFot3k+5tIoQD4NLM4TqNO7XVXE=";
+          allowedIPs = ["10.2.0.2/32"];
         }
       ];
     };
@@ -252,12 +260,33 @@
       ip46tables -A wg1-guard -j DROP
       ip46tables -I INPUT 1 -i wg1 -j wg1-guard
       ip46tables -I FORWARD 1 -i wg1 -j wg1-guard
+
+      # The phone (wg0, 10.2.0.2) may only reach Home Assistant on the Pi and
+      # Paseo on the desktop. Hooked in at the top for the same reasons.
+      # WireGuard ties the address to the phone's key, so matching it is safe.
+      iptables -D INPUT -i wg0 -s 10.2.0.2 -j phone-guard 2>/dev/null || true
+      iptables -D FORWARD -i wg0 -s 10.2.0.2 -j phone-guard 2>/dev/null || true
+      iptables -F phone-guard 2>/dev/null || true
+      iptables -X phone-guard 2>/dev/null || true
+
+      iptables -N phone-guard
+      iptables -A phone-guard -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+      iptables -A phone-guard -d 192.168.200.66 -p tcp --dport 8123 -j ACCEPT
+      iptables -A phone-guard -d 192.168.200.20 -p tcp --dport 6767 -j ACCEPT
+      iptables -A phone-guard -j DROP
+      iptables -I INPUT 1 -i wg0 -s 10.2.0.2 -j phone-guard
+      iptables -I FORWARD 1 -i wg0 -s 10.2.0.2 -j phone-guard
     '';
     extraStopCommands = ''
       ip46tables -D INPUT -i wg1 -j wg1-guard 2>/dev/null || true
       ip46tables -D FORWARD -i wg1 -j wg1-guard 2>/dev/null || true
       ip46tables -F wg1-guard 2>/dev/null || true
       ip46tables -X wg1-guard 2>/dev/null || true
+
+      iptables -D INPUT -i wg0 -s 10.2.0.2 -j phone-guard 2>/dev/null || true
+      iptables -D FORWARD -i wg0 -s 10.2.0.2 -j phone-guard 2>/dev/null || true
+      iptables -F phone-guard 2>/dev/null || true
+      iptables -X phone-guard 2>/dev/null || true
     '';
   };
 

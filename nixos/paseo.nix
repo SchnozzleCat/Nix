@@ -210,15 +210,23 @@ in {
     NoNewPrivileges = true;
   };
 
+  # Reachable from the home network. That includes WireGuard clients: the Pi
+  # masquerades them (wg0 in hosts/rpi5/server.nix), so they arrive from its
+  # address.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p tcp -s 192.168.200.0/24 --dport 6767 -j nixos-fw-accept
+  '';
+
   services.paseo = {
     enable = true;
     # Run as linus for the pi login, sessions and projects. State: ~/.paseo
     user = "linus";
     group = "users";
 
-    # Local only for now, and no connection through Paseo's hosted relay
-    # (--no-relay in ExecStart above).
-    listenAddress = "127.0.0.1";
+    # Local, plus the LAN address for other devices (firewall rule above).
+    # The first address has to exist at startup, the others are retried.
+    environment.PASEO_LISTEN = "127.0.0.1:6767,192.168.200.20:6767";
+    # No connection through Paseo's hosted relay (--no-relay in ExecStart above).
     relay.enable = false;
 
     # Overwrites ~/.paseo/config.json on every start, so settings changed in
