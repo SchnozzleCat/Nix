@@ -26,24 +26,22 @@
   # (linus can't list /run/secrets, so the sandbox needs the names.)
   piSecrets = import ../lib/pi-secrets.nix;
 
+  signing = pkgs.callPackage ../lib/paseo-signing.nix {};
+
   # Same identity as programs.git in home/linus.nix.
-  signingKey = "537BFDDE066D4D00E6B15D9021FB9DA799F87226";
-  gitConfig = pkgs.writeText "paseo-gitconfig" (lib.generators.toGitINI {
-    user = {
-      name = "SchnozzleCat";
-      email = "linus@schnozzlecat.xyz";
-      inherit signingKey;
-    };
-    gpg.program = "${pkgs.gnupg}/bin/gpg";
-    commit.gpgSign = true;
-    tag.gpgSign = true;
-    filter.lfs = {
-      clean = "${pkgs.git-lfs}/bin/git-lfs clean -- %f";
-      smudge = "${pkgs.git-lfs}/bin/git-lfs smudge -- %f";
-      process = "${pkgs.git-lfs}/bin/git-lfs filter-process";
-      required = true;
-    };
-  });
+  gitConfig = pkgs.writeText "paseo-gitconfig" (lib.generators.toGitINI (signing.gitConfig
+    // {
+      user = {
+        name = "SchnozzleCat";
+        email = "linus@schnozzlecat.xyz";
+      };
+      filter.lfs = {
+        clean = "${pkgs.git-lfs}/bin/git-lfs clean -- %f";
+        smudge = "${pkgs.git-lfs}/bin/git-lfs smudge -- %f";
+        process = "${pkgs.git-lfs}/bin/git-lfs filter-process";
+        required = true;
+      };
+    }));
 
   # Paseo launches pi in $HOME to list models, and when resuming a session
   # whose folder is gone. The jail binds the cwd read-write, so use an empty
@@ -65,14 +63,13 @@
 
   # Allow-list sandbox: anything not bound here doesn't exist inside. Notably
   # absent: ~/.ssh, ~/.password-store, ~/.config, ~/.nixos, other /run/secrets,
-  # /run/wrappers (sudo), the nix daemon, D-Bus, Wayland and the real gpg-agent.
+  # /run/wrappers (sudo), the nix daemon, D-Bus, Wayland and the gpg-agent.
   # The separate PID namespace matters too: /proc/<pid>/root of any other
   # process of linus would lead straight back to the host's files.
   paseo-sandbox = pkgs.writeShellApplication {
     name = "paseo-sandbox";
-    runtimeInputs = [pkgs.coreutils pkgs.findutils pkgs.gawk pkgs.gnupg];
+    runtimeInputs = [pkgs.coreutils pkgs.findutils];
     text = ''
-      uid="$(id -u)"
       run="$RUNTIME_DIRECTORY" # /run/paseo, private to linus
       args=()
 
@@ -86,35 +83,6 @@
           break
         fi
       done
-
-      # Commit signing through the sign-only gpg-agent proxy, as in
-      # lib/jailed-pi.nix; the pi jail chains its own proxy to this one. The
-      # agent is contacted per signature, so it needn't be running yet.
-      gnupg="$run/gnupg"
-      rm -rf "$gnupg"
-      mkdir -m 700 "$gnupg"
-      mapfile -t grips < <(
-        gpg --batch --with-colons --with-keygrip -k ${signingKey} 2>/dev/null \
-          | awk -F: '/^(pub|sub):/ { ok = ($2 !~ /[erdin]/ && $12 ~ /s/) } /^grp:/ && ok { print $10; ok = 0 }'
-      ) || true
-      if [ "''${#grips[@]}" -gt 0 ] \
-        && gpg --batch --export ${signingKey} \
-          | gpg --batch --quiet --no-autostart --homedir "$gnupg" --import; then
-        printf 'no-autostart\ntrust-model always\n' >"$gnupg/gpg.conf"
-        proxy_args=()
-        for grip in "''${grips[@]}"; do proxy_args+=(--allow-grip "$grip"); done
-        ${pkgs.python3}/bin/python3 -I ${../lib/gpg-sign-proxy.py} \
-          "$gnupg/S.gpg-agent" "/run/user/$uid/gnupg/S.gpg-agent" "''${proxy_args[@]}" </dev/null &
-        for _ in $(seq 50); do [ -S "$gnupg/S.gpg-agent" ] && break; sleep 0.1; done
-        args+=(
-          --bind "$gnupg" "$HOME/.gnupg"
-          --perms 0700 --dir "/run/user/$uid"
-          --perms 0700 --dir "/run/user/$uid/gnupg"
-          --bind "$gnupg/S.gpg-agent" "/run/user/$uid/gnupg/S.gpg-agent"
-        )
-      else
-        echo "signing key not available; commits from Paseo will fail to sign" >&2
-      fi
 
       for dir in ${lib.escapeShellArgs projectDirs}; do
         args+=(--bind "$dir" "$dir")
@@ -170,6 +138,8 @@
         --ro-bind-try /sys/devices /sys/devices \
         --ro-bind-try /run/systemd/resolve /run/systemd/resolve \
         --ro-bind-try /run/agent-podman /run/agent-podman \
+        --ro-bind-try ${signing.dir} ${signing.dir} \
+        --setenv ${signing.envVar} 1 \
         --bind "$run" "$run" \
         --setenv XDG_RUNTIME_DIR "$run" \
         --tmpfs "$HOME" \
@@ -192,7 +162,14 @@ in {
 
   # Max. 72 bytes. Generate with e.g. `openssl rand -hex 24`.
   sops.secrets =
-    {paseo-password = {};}
+    {
+      paseo-password = {};
+      # Private half of the signing key, see lib/paseo-signing.nix.
+      paseo-signing-key = {
+        owner = "linus";
+        restartUnits = ["paseo-signing.service"];
+      };
+    }
     # Copied into the sandbox at start, so restart to pick up new ones.
     // lib.genAttrs piSecrets (_: {restartUnits = ["paseo.service"];});
   sops.templates."paseo-env" = {
@@ -202,6 +179,40 @@ in {
     restartUnits = ["paseo.service"];
   };
 
+  # ssh-agent only talks to its own user, hence linus.
+  systemd.services.paseo-signing = {
+    description = "SSH agent holding the commit signing key for Paseo";
+    wantedBy = ["multi-user.target"];
+    environment.SSH_AUTH_SOCK = signing.socket;
+    serviceConfig = {
+      User = "linus";
+      Group = "users";
+      RuntimeDirectory = baseNameOf signing.dir;
+      RuntimeDirectoryMode = "0700";
+      # Paseo's sandbox has the directory bound, so keep it across restarts.
+      RuntimeDirectoryPreserve = true;
+      ExecStartPre = "${pkgs.coreutils}/bin/rm -f ${signing.socket}";
+      # -P: clients may not make the agent load PKCS#11 libraries.
+      ExecStart = "${pkgs.openssh}/bin/ssh-agent -D -P none -a ${signing.socket}";
+      ExecStartPost = pkgs.writeShellScript "paseo-signing-add-key" ''
+        for _ in $(${pkgs.coreutils}/bin/seq 50); do
+          [ -S ${signing.socket} ] && break
+          ${pkgs.coreutils}/bin/sleep 0.1
+        done
+        exec ${pkgs.openssh}/bin/ssh-add -q ${config.sops.secrets.paseo-signing-key.path}
+      '';
+      Restart = "on-failure";
+      NoNewPrivileges = true;
+      PrivateNetwork = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+    };
+  };
+
+  systemd.services.paseo = {
+    wants = ["paseo-signing.service"];
+    after = ["paseo-signing.service"];
+  };
   systemd.services.paseo.serviceConfig = {
     EnvironmentFile = config.sops.templates."paseo-env".path;
     ExecStart = lib.mkForce "${lib.getExe paseo-sandbox} ${config.services.paseo.package}/bin/paseo-server --no-relay";

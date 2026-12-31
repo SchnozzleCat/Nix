@@ -729,16 +729,27 @@ in
         tag.gpgSign = gitIdentity.signByDefault or true;
       }));
     gpgHost = "${pkgs.gnupg}/bin";
+    # In Paseo sessions, sign with its SSH key instead.
+    paseoSigning = pkgs.callPackage ./paseo-signing.nix {};
+    gitConfigPaseo =
+      pkgs.writeText "${name}-gitconfig-paseo" (lib.generators.toGitINI (paseoSigning.gitConfig
+          // {user = {inherit (gitIdentity) name email;};}));
     gitJailOptions =
       lib.optionals (gitIdentity != null)
       (with jail.combinators; [
         (add-runtime ''
+          GIT_JAIL_CONFIG=${gitConfig}
+          if [ -n "''${${paseoSigning.envVar}:-}" ]; then
+            GIT_JAIL_CONFIG=${gitConfigPaseo}
+            RUNTIME_ARGS+=(--ro-bind-try ${paseoSigning.dir} ${paseoSigning.dir})
+          fi
           RUNTIME_ARGS+=(
             --dir "$HOME/.config"
             --dir "$HOME/.config/git"
-            --ro-bind ${gitConfig} "$HOME/.config/git/config"
+            --ro-bind "$GIT_JAIL_CONFIG" "$HOME/.config/git/config"
           )
         '')
+        (add-pkg-deps [paseoSigning.signProgram paseoSigning.keyCommand])
         # jj (in commonPkgs) reads its identity from its own config/env.
         (set-env "JJ_USER" gitIdentity.name)
         (set-env "JJ_EMAIL" gitIdentity.email)
@@ -751,6 +762,7 @@ in
           if [ -n "''${GPG_PROXY_DIR:-}" ]; then rm -rf "$GPG_PROXY_DIR"; fi
         '')
         (add-runtime ''
+          if [ -z "''${${paseoSigning.envVar}:-}" ]; then
           GPG_PROXY_PID=""
           GPG_PROXY_DIR="$(mktemp -d "''${XDG_RUNTIME_DIR:-/tmp}/${name}-gpg.XXXXXX")"
           mkdir -m 700 "$GPG_PROXY_DIR/gnupg"
@@ -780,6 +792,7 @@ in
             )
           else
             echo "${name}: gpg signing key ${signingKeyId} or agent not available; commit signing will fail in the jail" >&2
+          fi
           fi
         '')
       ]);
