@@ -336,6 +336,11 @@ in ''
 
   -- OBS LemonBattery scene switching on active window change
   hl.on("window.active", function(win, focusReason)
+    -- win is nil when focus moves to no window.
+    if not win then
+      return
+    end
+
     local title = win.title or ""
 
     local key
