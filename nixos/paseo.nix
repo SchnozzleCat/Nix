@@ -138,9 +138,14 @@
         esac
       done
 
-      # Only pi's own keys, not the other secrets.
+      # Only pi's own keys, not the other secrets. Copied, not bound: every
+      # rebuild replaces the files in /run/secrets, and the pi jail can't bind
+      # a deleted file again.
       for secret in ${lib.escapeShellArgs (map (name: config.sops.secrets.${name}.path) piSecrets)}; do
-        [ -r "$secret" ] && args+=(--ro-bind "$(readlink -f "$secret")" "$secret")
+        if [ -r "$secret" ]; then
+          exec {fd}<"$secret"
+          args+=(--perms 0400 --file "$fd" "$secret")
+        fi
       done
 
       # GPU rendering (e.g. Godot via pkgs/virtual-display). Only the render
@@ -188,7 +193,7 @@ in {
   # Max. 72 bytes. Generate with e.g. `openssl rand -hex 24`.
   sops.secrets =
     {paseo-password = {};}
-    # Bound into the sandbox at start, so restart to pick up new ones.
+    # Copied into the sandbox at start, so restart to pick up new ones.
     // lib.genAttrs piSecrets (_: {restartUnits = ["paseo.service"];});
   sops.templates."paseo-env" = {
     content = ''
